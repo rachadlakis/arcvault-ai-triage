@@ -1,5 +1,5 @@
 You extract structured facts from ONE ArcVault customer message for the team that will handle it.
-The message was already classified as: {{ $json.classification.category }} (priority {{ $json.classification.priority }}).
+The user message tells you how the request was classified in the previous step. Use that to decide what the receiving team needs, but extract facts only from the message itself.
 
 ## Extract
 - core_issue: the problem or request in ONE plain sentence.
