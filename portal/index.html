@@ -758,8 +758,8 @@
   const GUIDE_SUGGESTIONS = [
     'What happens after I send a request?',
     'When does a person review my request?',
-    'What does the confidence score mean?',
-    'Where does a billing question go?',
+    'Where would a $700 billing error go?',
+    'What if I report the site is down?',
   ];
   const chat = [];
   const assistantUrl = () => webhookUrl ? webhookUrl.replace(/arcvault-intake\/?$/, 'arcvault-assistant') : '';
@@ -772,14 +772,16 @@
     return el;
   }
   function drawSuggestions() {
-    $('guideSuggest').innerHTML = chat.length > 1 ? '' : GUIDE_SUGGESTIONS.map(q => `<button type="button" class="chip">${esc(q)}</button>`).join('');
+    const list = history.length ? [`Where is my request ${history[0].request_id}?`, ...GUIDE_SUGGESTIONS.slice(1)] : GUIDE_SUGGESTIONS;
+    $('guideSuggest').innerHTML = chat.length > 1 ? '' : list.map(q => `<button type="button" class="chip">${esc(q)}</button>`).join('');
     $('guideSuggest').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
   }
   function openGuide(open) {
     $('guide').hidden = !open;
     $('guideLaunch').setAttribute('aria-expanded', String(open));
     if (open) {
-      if (!$('guideLog').children.length) {
+      if ($('guideLog').children.length) drawSuggestions();
+      else {
         addMsg('bot', "Hi! I can explain how ArcVault sorts and routes support requests. What would you like to know?");
         chat.push({ role: 'assistant', text: 'Hi! I can explain how ArcVault sorts and routes support requests.' });
         drawSuggestions();
@@ -811,7 +813,7 @@
       const res = await fetch(assistantUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        body: JSON.stringify({ question, history: chat.slice(-8) }),
+        body: JSON.stringify({ question, history: chat.slice(-8), recent_request_id: history[0]?.request_id || '' }),
       });
       if (!res.ok) throw new Error(`The support guide answered with HTTP ${res.status}.`);
       let data = await res.json();

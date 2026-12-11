@@ -12,9 +12,12 @@ const history = (Array.isArray(raw.history) ? raw.history : []).slice(-8)
   .map((m) => `${m.role === 'assistant' ? 'Assistant' : 'Customer'}: ${clean(m.text)}`)
   .join('\n');
 
+const recent = clean(raw.recent_request_id).slice(0, 40);
+const context = recent ? `(The customer's most recent request in this session has ID ${recent}.)\n\n` : '';
+
 return {
   json: {
     question,
-    conversation: history ? `Earlier in this chat:\n${history}\n\nNew question: ${question}` : question,
+    conversation: context + (history ? `Earlier in this chat:\n${history}\n\nNew question: ${question}` : question),
   },
 };

@@ -32,7 +32,7 @@ if (cls.category === 'Incident/Outage')
 
 const OUTAGE_PATTERNS = [/\boutage\b/, /\bdown for (all|everyone)\b/, /\ball users\b/, /\bmultiple users\b/, /\b(is|went) down\b/, /\bnot loading for (anyone|everyone)\b/];
 const hit = OUTAGE_PATTERNS.find(p => p.test(text));
-if (hit) reasons.push(`Outage keyword matched: ${hit.source.replace(/\\b/g, '')}`);
+if (hit) reasons.push(`Outage keyword matched: "${text.match(hit)[0]}"`);
 
 if (['multiple_users', 'all_users'].includes(enr.affected_scope))
   reasons.push(`Wide impact: ${enr.affected_scope}`);
