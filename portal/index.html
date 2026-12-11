@@ -337,6 +337,17 @@
   .msg.bot { align-self: flex-start; background: var(--field); border: 1px solid var(--rule); border-bottom-left-radius: 4px; }
   .msg.me { align-self: flex-end; background: var(--btn-bg); color: var(--btn-fg); border-bottom-right-radius: 4px; }
   .msg.err { align-self: stretch; max-width: none; background: var(--alert-wash); border: 1px solid var(--alert-border); color: var(--alert-ink); font-size: 13.5px; }
+  .msg.card { align-self: stretch; max-width: none; background: var(--field); border: 1px solid var(--brass); border-radius: 12px; padding: 12px 14px; white-space: normal; }
+  .card-head { font-weight: 600; margin-bottom: 8px; }
+  .card-fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13.5px; margin: 0 0 10px; }
+  .card-fields dt { color: var(--steel); }
+  .card-fields dd { margin: 0; overflow-wrap: anywhere; }
+  .card-msg { white-space: pre-wrap; max-height: 140px; overflow-y: auto; }
+  .card-actions { display: flex; gap: 8px; align-items: center; }
+  .card-send { border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; background: var(--btn-bg); color: var(--btn-fg); font-weight: 600; font-size: 13.5px; }
+  .card-cancel { background: none; border: 1px solid var(--rule); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13.5px; color: var(--steel); }
+  .card-state { font-size: 13.5px; color: var(--steel); }
+  .card-state.ok { color: var(--ok); font-weight: 600; }
   .typing { display: inline-flex; gap: 4px; padding: 13px 14px; }
   .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--steel); animation: blink 1.2s infinite; }
   .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
@@ -464,7 +475,7 @@
 <section class="guide" id="guide" role="dialog" aria-labelledby="guideTitle" hidden>
   <div class="guide-head">
     <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="20" cy="20" r="10" fill="none" stroke="var(--brass)" stroke-width="2.5"/><path d="M20 3v4M20 33v4M3 20h4M33 20h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 20l5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-    <div><h2 id="guideTitle">Support guide</h2><p>Ask how requests are sorted and routed</p></div>
+    <div><h2 id="guideTitle">Support guide</h2><p>Ask how requests are routed, or send one</p></div>
     <button class="x" id="guideClose" type="button" aria-label="Close support guide">×</button>
   </div>
   <div class="guide-log" id="guideLog" aria-live="polite"></div>
@@ -713,13 +724,13 @@
   // ---- submit ----
   const history = [];
   let inflight = null; // AbortController for the request being sent, so Reset can cancel it
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   $('ticketForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     const message = String(f.get('message') || '').trim();
     $('formError').textContent = '';
     const email = String(f.get('email') || '').trim();
-    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     $('email').setAttribute('aria-invalid', 'false');
     if (!EMAIL_RE.test(email)) {
       $('formError').textContent = email ? 'Enter a valid email address, like name@company.com.' : 'Enter your work email so the team can reply.';
@@ -739,6 +750,13 @@
       message: account && !message.includes(account) ? `${message}\n\nAccount: ${account}` : message,
     };
 
+    submitPayload(payload).catch(() => {}); // errors are shown on the board
+  });
+
+  // Sends one request to n8n and plays it on the routing board.
+  // Used by the form and by the chat's submit_request tool. Returns the record, or throws.
+  async function submitPayload(payload) {
+    if (!webhookUrl) throw new Error('Add your n8n webhook URL in Settings (top right).');
     $('sendBtn').disabled = true; $('sendBtn').textContent = 'Sending…';
     drawWall();
     $('wall').classList.add('busy');
@@ -770,20 +788,22 @@
       counts[q] = (counts[q] || 0) + 1;
       showResult(data);
       history.unshift(data); drawHistory();
+      return data;
     } catch (err) {
-      if (err.name === 'AbortError') return; // cancelled by Reset
+      if (err.name === 'AbortError') throw err; // cancelled by Reset
       stopTrack(false);
       statusDone(false);
       $('wall').classList.remove('busy');
       const hint = err instanceof TypeError
-        ? `Couldn't reach ${esc(webhookUrl)}. Check that n8n is running, the workflow is active (or listening for a test event), and the URL is right.`
-        : esc(err.message);
-      $('result').innerHTML = `<div class="error-box">${hint}</div>`;
+        ? `Couldn't reach ${webhookUrl}. Check that n8n is running, the workflow is active (or listening for a test event), and the URL is right.`
+        : err.message;
+      $('result').innerHTML = `<div class="error-box">${esc(hint)}</div>`;
+      throw new Error(hint);
     } finally {
       inflight = null;
       $('sendBtn').disabled = false; $('sendBtn').textContent = 'Send request';
     }
-  });
+  }
 
   // ---- reset: clear everything from this session (settings and theme stay) ----
   const EMPTY_RESULT = '<p class="empty">Send a request to see which team picks it up and why.</p>';
@@ -855,7 +875,7 @@
     'What happens after I send a request?',
     'When does a person review my request?',
     'Where would a $700 billing error go?',
-    'What if I report the site is down?',
+    'I want to report a problem',
   ];
   const chat = [];
   let guideAbort = null;
@@ -877,6 +897,7 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
 
 ## Your tools
 - lookup_request: finds a request this customer sent from this browser, by its request ID. Use it when they ask about the status or routing of their request. Share only: category, priority, queue, whether it is waiting for human review and why, and the summary.
+- submit_request: files a real support request for the customer. Use it only when the customer asks you to send, file, open or report a request. You need a valid email address and a clear description of the problem in the customer's own words (you may combine what they said across messages, but never add facts). If the email is missing or looks wrong, ask for it first. Calling the tool shows the customer a confirmation card; nothing is sent until they click Send. After calling it, tell them to check the card and click Send. Never say the request was sent; the page confirms that itself.
 - preview_routing: shows exactly where a request WOULD go, using the real rules. Use it for "what if" questions. First decide the most likely category yourself, then call it with the category, a confidence (0.9 when obvious), the message text, the billing error in dollars if any, and the affected scope. Base your answer on its result.
 
 ## How to answer
@@ -892,6 +913,20 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
       name: 'lookup_request',
       description: 'Find one request the customer sent from this browser, by its request ID (for example PORTAL-MXIWVGKZ). Returns its category, priority, queue, escalation status and summary.',
       input_schema: { type: 'object', properties: { request_id: { type: 'string', description: 'The request ID' } }, required: ['request_id'] },
+    },
+    {
+      name: 'submit_request',
+      description: 'Prepare a real support request for the customer and show them a confirmation card. Nothing is sent until the customer clicks Send on the card.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          email: { type: 'string', description: "The customer's email address for replies" },
+          name: { type: 'string', description: "The customer's name, if they gave it" },
+          message: { type: 'string', description: "The problem or request, in the customer's own words" },
+          account: { type: 'string', description: 'Account or workspace ID, if they gave one' },
+        },
+        required: ['email', 'message'],
+      },
     },
     {
       name: 'preview_routing',
@@ -944,7 +979,68 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
       summary: r.summary,
     };
   }
-  const runTool = (name, input) => name === 'lookup_request' ? lookupRequest(input) : name === 'preview_routing' ? previewRouting(input) : { error: 'Unknown tool' };
+  const pendingCards = [];
+  function prepareSubmit(q) {
+    const email = String(q.email || '').trim();
+    const message = String(q.message || '').trim();
+    if (!EMAIL_RE.test(email)) return { error: 'The email address is missing or not valid. Ask the customer for a valid email, like name@company.com.' };
+    if (message.length < 10) return { error: 'The description is too short. Ask the customer to describe the problem.' };
+    pendingCards.push({ email, message: message.slice(0, 3000), name: String(q.name || '').trim(), account: String(q.account || '').trim() });
+    return { status: 'confirmation_card_shown', note: 'Not sent yet. Ask the customer to check the card and click Send.' };
+  }
+  const runTool = (name, input) =>
+    name === 'lookup_request' ? lookupRequest(input)
+    : name === 'preview_routing' ? previewRouting(input)
+    : name === 'submit_request' ? prepareSubmit(input)
+    : { error: 'Unknown tool' };
+
+  function renderSubmitCard(d) {
+    const card = document.createElement('div');
+    card.className = 'msg card';
+    card.innerHTML = `
+      <div class="card-head">Ready to send this request?</div>
+      <dl class="card-fields">
+        <dt>Email</dt><dd>${esc(d.email)}</dd>
+        ${d.name ? `<dt>Name</dt><dd>${esc(d.name)}</dd>` : ''}
+        ${d.account ? `<dt>Account</dt><dd>${esc(d.account)}</dd>` : ''}
+        <dt>Message</dt><dd class="card-msg">${esc(d.message)}</dd>
+      </dl>
+      <div class="card-actions">
+        <button type="button" class="card-send">Send request</button>
+        <button type="button" class="card-cancel">Cancel</button>
+      </div>`;
+    $('guideLog').appendChild(card);
+    $('guideLog').scrollTop = $('guideLog').scrollHeight;
+    const actions = card.querySelector('.card-actions');
+    card.querySelector('.card-cancel').addEventListener('click', () => {
+      actions.innerHTML = '<span class="card-state">Cancelled. Nothing was sent.</span>';
+      chat.push({ role: 'user', text: '(I cancelled that request.)' });
+    });
+    card.querySelector('.card-send').addEventListener('click', async () => {
+      actions.innerHTML = '<span class="card-state">Sending…</span>';
+      const payload = {
+        request_id: 'CHAT-' + Date.now().toString(36).toUpperCase(),
+        source: 'Support Portal',
+        name: d.name,
+        email: d.email,
+        message: d.account && !d.message.includes(d.account) ? `${d.message}\n\nAccount: ${d.account}` : d.message,
+      };
+      try {
+        const r = await submitPayload(payload);
+        const rt = r.routing || {}, c = r.classification || {};
+        actions.innerHTML = `<span class="card-state ok">Sent as ${esc(r.request_id)}</span>`;
+        const text = rt.escalated
+          ? `Sent! Your request ${r.request_id} is a ${c.category} (${String(c.priority).toLowerCase()} priority). A person will review it first, because ${(rt.escalation_reasons || []).join('; ').toLowerCase() || 'it matched a review rule'}. It would normally go to ${rt.standard_queue}. We'll reply to ${d.email}.`
+          : `Sent! Your request ${r.request_id} is a ${c.category} (${String(c.priority).toLowerCase()} priority) and went to ${rt.destination_queue}. We'll reply to ${d.email}.`;
+        addMsg('bot', text);
+        chat.push({ role: 'assistant', text });
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        actions.innerHTML = '<span class="card-state">Not sent.</span>';
+        addMsg('err', err.message);
+      }
+    });
+  }
 
   async function callClaude(messages) {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -971,9 +1067,17 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
   // One chat turn: Claude may call tools a few times before it answers.
   async function answerWithClaude(question) {
     const recent = history[0]?.request_id;
-    const messages = chat.filter((m, i) => !(i === 0 && m.role === 'assistant'))
-      .slice(-8).map(m => ({ role: m.role, content: m.text }));
-    messages.push({ role: 'user', content: recent ? `${question}\n\n(My most recent request ID is ${recent}.)` : question });
+    const messages = [];
+    // Keep the last turns, merge same-role neighbours, and start with the customer.
+    for (const m of chat.slice(-10)) {
+      const last = messages[messages.length - 1];
+      if (last && last.role === m.role) last.content += '\n\n' + m.text;
+      else messages.push({ role: m.role, content: m.text });
+    }
+    while (messages.length && messages[0].role !== 'user') messages.shift();
+    const newTurn = recent ? `${question}\n\n(My most recent request ID is ${recent}.)` : question;
+    if (messages.length && messages[messages.length - 1].role === 'user') messages[messages.length - 1].content += '\n\n' + newTurn;
+    else messages.push({ role: 'user', content: newTurn });
     for (let step = 0; step < 4; step++) {
       const reply = await callClaude(messages);
       const toolUses = (reply.content || []).filter(b => b.type === 'tool_use');
@@ -1005,8 +1109,8 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
     if (open) {
       if ($('guideLog').children.length) drawSuggestions();
       else {
-        addMsg('bot', "Hi! I can explain how ArcVault sorts and routes support requests. What would you like to know?");
-        chat.push({ role: 'assistant', text: 'Hi! I can explain how ArcVault sorts and routes support requests.' });
+        addMsg('bot', "Hi! I can explain how ArcVault sorts and routes support requests, or send one for you. What do you need?");
+        chat.push({ role: 'assistant', text: 'Hi! I can explain how ArcVault sorts and routes support requests, or send one for you.' });
         drawSuggestions();
       }
       $('guideInput').focus();
@@ -1039,7 +1143,9 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
       typing.remove();
       addMsg('bot', answer);
       chat.push({ role: 'user', text: question }, { role: 'assistant', text: answer });
+      pendingCards.splice(0).forEach(renderSubmitCard);
     } catch (err) {
+      pendingCards.length = 0;
       if (err.name === 'AbortError') return; // cancelled by Reset
       typing.remove();
       addMsg('err', err instanceof TypeError ? "Couldn't reach Claude. Check your internet connection and try again." : err.message);

@@ -66,8 +66,9 @@ The portal has a "How does this work?" chat that calls Claude (`claude-haiku-5-5
 |---|---|---|
 | `lookup_request` | Finds a request sent from this browser session by its ID, and shares only category, priority, queue, review status and summary. | "Where is my request PORTAL-MXIWVGKZ?" |
 | `preview_routing` | Runs the **same** routing table and escalation rules as "Route & Escalate", so "what if" answers are exact, not guessed. | "Where would a $700 billing error go?" |
+| `submit_request` | Files a real request through the same n8n webhook as the form. Claude collects the email and description, then the page shows a **confirmation card**; nothing is sent until the customer clicks **Send**. The routing board animates and the chat replies with the request ID, team and priority. | "I want to report a problem. My email is priya@example.com" |
 
-Both tools run in the page; Claude decides when to call them. The API key lives in `portal/config.js`, which is git-ignored (copy `portal/config.example.js` to create it). Browsers can't read `.env` files, so `config.js` plays that role for a static page. This is fine for a local demo, but anyone who can open the page can read `config.js`, so don't host it publicly with a real key. In production the chat call would go through a backend (for example an n8n webhook) that holds the key.
+All three tools run in the page; Claude decides when to call them, and sending a request always needs the customer's click. The API key lives in `portal/config.js`, which is git-ignored (copy `portal/config.example.js` to create it). Browsers can't read `.env` files, so `config.js` plays that role for a static page. This is fine for a local demo, but anyone who can open the page can read `config.js`, so don't host it publicly with a real key. In production the chat call would go through a backend (for example an n8n webhook) that holds the key.
 
 ## Setup
 
