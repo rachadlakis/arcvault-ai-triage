@@ -4,6 +4,15 @@ An n8n workflow that reads inbound customer requests, uses Claude to classify an
 
 Built for the Valsoft AI Engineer technical assessment. ArcVault is a fictional company, and all data is synthetic.
 
+## Start here
+
+| Document | What it covers |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, routing, escalation, production scale, Phase 2 |
+| [docs/PROMPTS.md](docs/PROMPTS.md) | Each prompt and why it is built that way |
+| [docs/AI_FIXES.md](docs/AI_FIXES.md) | What the AI got wrong while building, and the fixes |
+| [docs/SUBMISSION.md](docs/SUBMISSION.md) | Deliverables checklist, final run, demo script |
+
 ## What's in this repo
 
 | Path | What it is |
@@ -11,6 +20,8 @@ Built for the Valsoft AI Engineer technical assessment. ArcVault is a fictional 
 | `workflow/ArcVault_Triage_Workflow.json` | The n8n workflow. Import this into n8n. |
 | `workflow/prompts/` | The system prompts and JSON schemas used by the two Claude steps. |
 | `workflow/code-nodes/` | The JavaScript inside each Code node, as plain files for easy reading. |
+| `output/` | The structured output of the final run (5 records). |
+| `docs/` | Architecture, prompt documentation, AI fixes, submission checklist. |
 | `portal/index.html` | A mock ArcVault support portal that sends requests to the workflow, shows the result, and has a support guide chat. |
 
 ## How it works
@@ -50,6 +61,7 @@ Manual ─┘    Input        (category,          (entities,       Escalate     
    - the affected scope is multiple users or all users
    - it is a billing issue with an error larger than $500
    - it mentions security words ("breach", "unauthorized access", "data leak", "hacked", "compromised")
+   - the AI step failed after 3 retries, or an email had no readable text (the request is kept for a person instead of being lost)
 
    The record keeps the `standard_queue` it would have gone to, so the reviewer can forward it in one step.
 6. **Output.** Every record is:
