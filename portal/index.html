@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ArcVault Support</title>
+<script>
+  // Pick the theme before the page paints: saved choice first, then the system setting.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('arcvault.theme'); } catch (e) {}
+    if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,12 +29,61 @@
     --alert: #B23A2A;
     --alert-wash: #F6DDD8;
     --ok: #2E6E5E;
+    --field: #FFFFFF;
+    --btn-bg: #1C2735;
+    --btn-fg: #FFFFFF;
+    --btn-hover: #2B3A4E;
+    --box-a: #D9E0E7;
+    --box-b: #C3CCD6;
+    --box-border: #AEB9C5;
+    --box-sheen: rgba(255,255,255,.7);
+    --th-bg: #EEF2F5;
+    --pre-bg: #1C2735;
+    --pre-fg: #DCE3EA;
+    --alert-ink: #7E2518;
+    --alert-border: #E3B3AB;
+    --brass-border: #E2CB95;
+    --on-alert: #FFFFFF;
+    --backdrop: rgba(28,39,53,.45);
+    color-scheme: light;
     --sans: "IBM Plex Sans", system-ui, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  /* Dark theme: the inside of the vault. Same brass, steel turned to night. */
+  :root[data-theme="dark"] {
+    --mist: #121A23;
+    --panel: #19232F;
+    --ink: #E3E8EE;
+    --steel: #95A3B3;
+    --rule: #2C3A4A;
+    --brass: #D2A447;
+    --brass-ink: #E6C47C;
+    --brass-wash: #3A2F17;
+    --alert: #E06A5B;
+    --alert-wash: #3B201C;
+    --ok: #5DB39B;
+    --field: #0F161E;
+    --btn-bg: #D2A447;
+    --btn-fg: #19140A;
+    --btn-hover: #E0B65E;
+    --box-a: #273443;
+    --box-b: #1D2835;
+    --box-border: #364657;
+    --box-sheen: rgba(255,255,255,.06);
+    --th-bg: #1E2A37;
+    --pre-bg: #0C1218;
+    --pre-fg: #CFD8E2;
+    --alert-ink: #F2A398;
+    --alert-border: #6B3029;
+    --brass-border: #6A5424;
+    --on-alert: #1A0B08;
+    --backdrop: rgba(5,9,13,.7);
+    color-scheme: dark;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body {
+    transition: background-color .25s, color .25s;
     background: var(--mist);
     color: var(--ink);
     font: 400 16px/1.55 var(--sans);
@@ -51,6 +109,10 @@
     font-size: 14px; color: var(--steel); white-space: nowrap;
   }
   @media (max-width: 440px) { .brand span { display: none; } }
+  .top-actions { display: flex; gap: 8px; }
+  .ghost.icon { padding: 8px 10px; }
+  .ghost.icon svg { width: 18px; height: 18px; }
+  :root[data-theme="light"] .sun, :root[data-theme="dark"] .moon { display: none; }
   .ghost:hover { border-color: var(--steel); color: var(--ink); }
   .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rule); }
   .conn-dot.set { background: var(--ok); }
@@ -78,7 +140,7 @@
   label small { font-weight: 400; color: var(--steel); }
   input, textarea {
     width: 100%; padding: 11px 13px; border: 1px solid var(--rule); border-radius: 8px;
-    background: #fff; font-size: 15px;
+    background: var(--field); font-size: 15px;
   }
   input:focus, textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--brass-wash); }
   textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
@@ -88,12 +150,12 @@
     border: 1px dashed var(--steel); background: transparent; border-radius: 999px;
     padding: 5px 12px; font-size: 13px; cursor: pointer; color: var(--ink);
   }
-  .chip:hover { border-style: solid; background: #fff; }
+  .chip:hover { border-style: solid; background: var(--field); }
   .send {
     justify-self: start; border: 0; border-radius: 8px; cursor: pointer;
-    background: var(--ink); color: #fff; padding: 13px 22px; font-weight: 600; font-size: 15px;
+    background: var(--btn-bg); color: var(--btn-fg); padding: 13px 22px; font-weight: 600; font-size: 15px;
   }
-  .send:hover { background: #2B3A4E; }
+  .send:hover { background: var(--btn-hover); }
   .send:disabled { opacity: .55; cursor: progress; }
   .form-error { color: var(--alert); font-size: 14px; margin: 0; }
   .form-error:empty { display: none; }
@@ -114,7 +176,7 @@
   .track li.active { border-top-color: var(--brass); color: var(--ink); }
   .track li.active::after {
     content: ""; position: absolute; top: -3px; left: 0; height: 3px; width: 40%;
-    background: linear-gradient(90deg, transparent, #fff, transparent);
+    background: linear-gradient(90deg, transparent, var(--panel), transparent);
     animation: sweep 1.1s linear infinite;
   }
   .track li.done { border-top-color: var(--ink); color: var(--ink); }
@@ -124,9 +186,9 @@
   .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .box {
     position: relative; aspect-ratio: 16 / 9; border-radius: 6px; padding: 12px 14px;
-    background: linear-gradient(160deg, #D9E0E7, #C3CCD6);
-    border: 1px solid #AEB9C5;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 0 rgba(28,39,53,.08);
+    background: linear-gradient(160deg, var(--box-a), var(--box-b));
+    border: 1px solid var(--box-border);
+    box-shadow: inset 0 1px 0 var(--box-sheen), inset 0 -2px 0 rgba(0,0,0,.08);
     display: flex; flex-direction: column; justify-content: space-between;
     transition: background .5s, border-color .5s, transform .5s;
   }
@@ -147,6 +209,10 @@
     background: linear-gradient(160deg, #F8E1DC, #E9AFA4); border-color: var(--alert);
     box-shadow: 0 10px 24px -12px rgba(178,58,42,.6), inset 0 1px 0 rgba(255,255,255,.8);
   }
+  /* Open boxes stay light in both themes, so their text is always dark. */
+  .box.open { color: #1C2735; }
+  .box.open .team { color: #4E4224; }
+  .box.open .keyhole::before, .box.open .keyhole::after { background: #1C2735; }
   .box.open .keyhole { transform: rotate(90deg); transition: transform .6s .2s; }
   .box.suggested { outline: 2px dashed var(--steel); outline-offset: 2px; }
 
@@ -154,10 +220,10 @@
   .result { margin-top: 26px; border-top: 1px solid var(--rule); padding-top: 22px; }
   .empty { color: var(--steel); margin: 0; }
   .verdict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
-  .tag { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; background: #fff; border: 1px solid var(--rule); }
-  .tag.high { background: var(--alert-wash); border-color: #E3B3AB; color: #7E2518; }
-  .tag.medium { background: var(--brass-wash); border-color: #E2CB95; color: var(--brass-ink); }
-  .tag.esc { background: var(--alert); color: #fff; border-color: var(--alert); }
+  .tag { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; background: var(--field); border: 1px solid var(--rule); }
+  .tag.high { background: var(--alert-wash); border-color: var(--alert-border); color: var(--alert-ink); }
+  .tag.medium { background: var(--brass-wash); border-color: var(--brass-border); color: var(--brass-ink); }
+  .tag.esc { background: var(--alert); color: var(--on-alert); border-color: var(--alert); }
   .summary { font-size: 17px; line-height: 1.6; margin: 0 0 20px; max-width: 70ch; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; font-size: 14.5px; }
   dt { color: var(--steel); }
@@ -167,27 +233,27 @@
   .meter-bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 3px; }
   .meter-bar::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 70%; width: 1px; background: var(--alert); }
   .ids { display: flex; flex-wrap: wrap; gap: 6px; }
-  .id { font-family: var(--mono); font-size: 12.5px; background: #fff; border: 1px solid var(--rule); border-radius: 4px; padding: 2px 7px; }
-  .reasons { margin: 0; padding-left: 18px; color: #7E2518; }
+  .id { font-family: var(--mono); font-size: 12.5px; background: var(--field); border: 1px solid var(--rule); border-radius: 4px; padding: 2px 7px; }
+  .reasons { margin: 0; padding-left: 18px; color: var(--alert-ink); }
   details { margin-top: 20px; }
   summary { cursor: pointer; font-size: 14px; color: var(--steel); }
-  pre { font-family: var(--mono); font-size: 12px; background: var(--ink); color: #DCE3EA; padding: 16px; border-radius: 8px; overflow: auto; max-height: 360px; }
-  .error-box { background: var(--alert-wash); border: 1px solid #E3B3AB; border-radius: 8px; padding: 14px 16px; color: #6E2014; font-size: 14.5px; }
+  pre { font-family: var(--mono); font-size: 12px; background: var(--pre-bg); color: var(--pre-fg); padding: 16px; border-radius: 8px; overflow: auto; max-height: 360px; }
+  .error-box { background: var(--alert-wash); border: 1px solid var(--alert-border); border-radius: 8px; padding: 14px 16px; color: var(--alert-ink); font-size: 14.5px; }
 
   /* History */
   .history { grid-column: 1 / -1; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
   th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  th { font-weight: 500; color: var(--steel); background: #EEF2F5; }
+  th { font-weight: 500; color: var(--steel); background: var(--th-bg); }
   tr:last-child td { border-bottom: 0; }
   td.msg { max-width: 420px; color: var(--steel); }
   .table-wrap { overflow-x: auto; }
 
   /* Settings dialog */
   dialog { border: 1px solid var(--rule); border-radius: 14px; padding: 28px; max-width: 520px; width: calc(100% - 32px); background: var(--panel); color: var(--ink); }
-  dialog::backdrop { background: rgba(28,39,53,.45); }
+  dialog::backdrop { background: var(--backdrop); }
   dialog p { color: var(--steel); font-size: 14.5px; }
-  dialog code { font-family: var(--mono); font-size: 13px; background: #fff; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--rule); }
+  dialog code { font-family: var(--mono); font-size: 13px; background: var(--field); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--rule); }
   .dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -200,20 +266,26 @@
 <header class="top">
   <a class="brand" href="#" aria-label="ArcVault Support home">
     <svg viewBox="0 0 40 40" aria-hidden="true">
-      <circle cx="20" cy="20" r="18" fill="none" stroke="#1C2735" stroke-width="2.5"/>
-      <circle cx="20" cy="20" r="11" fill="none" stroke="#B0832A" stroke-width="2.5"/>
-      <g stroke="#1C2735" stroke-width="2" stroke-linecap="round">
+      <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <circle cx="20" cy="20" r="11" fill="none" stroke="var(--brass)" stroke-width="2.5"/>
+      <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <line x1="20" y1="2" x2="20" y2="6"/><line x1="20" y1="34" x2="20" y2="38"/>
         <line x1="2" y1="20" x2="6" y2="20"/><line x1="34" y1="20" x2="38" y2="20"/>
       </g>
-      <line x1="20" y1="20" x2="26" y2="14" stroke="#1C2735" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="20" y1="20" x2="26" y2="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
     </svg>
     <b>ArcVault</b><span>Support</span>
   </a>
+  <div class="top-actions">
+  <button class="ghost icon" id="themeToggle" type="button" aria-label="Switch to dark theme">
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+  </button>
   <button class="ghost" id="openSettings" type="button">
     <span class="conn-dot" id="connDot" aria-hidden="true"></span>
     <span id="connLabel">Connect workflow</span>
   </button>
+  </div>
 </header>
 
 <main>
@@ -315,6 +387,20 @@
   const STORE_KEY = 'arcvault.webhookUrl';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---- theme toggle ----
+  const root = document.documentElement;
+  function syncThemeButton() {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    $('themeToggle').setAttribute('aria-label', `Switch to ${next} theme`);
+    $('themeToggle').title = `Switch to ${next} theme`;
+  }
+  syncThemeButton();
+  $('themeToggle').addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('arcvault.theme', root.dataset.theme); } catch {}
+    syncThemeButton();
+  });
 
   // ---- settings (localStorage may be unavailable; fall back to memory) ----
   let webhookUrl = '';
