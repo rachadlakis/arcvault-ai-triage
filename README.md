@@ -67,7 +67,7 @@ The portal has a "How does this work?" chat that calls Claude (`claude-haiku-5-5
 | `lookup_request` | Finds a request sent from this browser session by its ID, and shares only category, priority, queue, review status and summary. | "Where is my request PORTAL-MXIWVGKZ?" |
 | `preview_routing` | Runs the **same** routing table and escalation rules as "Route & Escalate", so "what if" answers are exact, not guessed. | "Where would a $700 billing error go?" |
 
-Both tools run in the page; Claude decides when to call them. The API key is entered in the portal's **Settings** and saved only in that browser's local storage. It is never written into the page or the repo. This is fine for a demo; in production the call would go through a backend (for example an n8n webhook) so customers never need a key.
+Both tools run in the page; Claude decides when to call them. The API key lives in `portal/config.js`, which is git-ignored (copy `portal/config.example.js` to create it). Browsers can't read `.env` files, so `config.js` plays that role for a static page. This is fine for a local demo, but anyone who can open the page can read `config.js`, so don't host it publicly with a real key. In production the chat call would go through a backend (for example an n8n webhook) that holds the key.
 
 ## Setup
 
@@ -83,9 +83,10 @@ Both tools run in the page; Claude decides when to call them. The API key is ent
 
 Open `portal/index.html` in a browser (or serve the folder with `npx serve portal`).
 
-1. Click **Settings** (top right).
-   - **n8n webhook URL:** defaults to `https://rachadlakis.app.n8n.cloud/webhook/arcvault-intake` (workflow must be active). Use `/webhook-test/` instead right after clicking "Listen for test event".
-   - **Claude API key:** needed only for the chat. Saved in this browser only.
+1. Copy `portal/config.example.js` to `portal/config.js` and fill in:
+   - `ANTHROPIC_API_KEY`: needed only for the chat.
+   - `N8N_WEBHOOK_URL`: defaults to `https://rachadlakis.app.n8n.cloud/webhook/arcvault-intake` (workflow must be active). Use `/webhook-test/` instead right after clicking "Listen for test event".
+   You can also change the webhook URL later in the portal's **Settings**.
 2. Type a request or pick a sample, then click **Send request**.
 3. The portal shows which queue picked it up, why, the extracted details, and the full JSON record.
 4. Click **How does this work?** (bottom right) to ask the support guide.
