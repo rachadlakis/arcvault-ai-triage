@@ -18,7 +18,7 @@ Built for the Valsoft AI Engineer technical assessment. ArcVault is a fictional 
 ```
 Gmail  ─┐
 Webhook ─┤                                                        ┌─ Engineering
-Form   ─┼─► Normalize ─► Claude: Classify ─► Claude: Enrich ─► Route & ─► Switch ─┼─ Engineering On-Call
+Portal ─┼─► Normalize ─► Claude: Classify ─► Claude: Enrich ─► Route & ─► Switch ─┼─ Engineering On-Call
 Manual ─┘    Input        (category,          (entities,       Escalate          ├─ Billing
 (5 samples)               priority,            urgency,        (code)            ├─ Product
                           confidence)          summary)                          ├─ Technical Support
@@ -30,7 +30,7 @@ Manual ─┘    Input        (category,          (entities,       Escalate     
 
 ```
 
-1. **Ingestion.** Four triggers: Gmail (emails with `[ArcVault]` in the subject), a webhook (used by the portal), an n8n form, and a manual run of the 5 sample messages. All of them feed one "Normalize Input" step, so the rest of the flow sees the same shape.
+1. **Ingestion.** Three triggers: Gmail (emails with `[ArcVault]` in the subject), a webhook (used by the support portal and any API caller), and a manual run of the 5 sample messages. All of them feed one "Normalize Input" step, so the rest of the flow sees the same shape. (There is no n8n Form Trigger: n8n doesn't allow a Respond to Webhook node in a workflow started by a form, and the portal already is the web form.)
 2. **Classification.** Claude returns category, priority, confidence (0–1) and a short reason. A Structured Output Parser enforces the schema.
 3. **Enrichment.** Claude extracts the core issue, identifiers (accounts, invoices, error codes), urgency, affected scope, any disputed billing amount, and a 2–3 sentence summary for the receiving team.
 4. **Routing.** Plain code maps category to queue, so routing is predictable and easy to change:
