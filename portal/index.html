@@ -354,6 +354,15 @@
   @keyframes blink { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
   .guide-suggest { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; }
   .guide-suggest:empty { display: none; }
+  .guide-samples { border-top: 1px solid var(--rule); padding: 8px 12px 0; }
+  .guide-samples-toggle { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; cursor: pointer; color: var(--steel); font-size: 13px; padding: 4px 2px; }
+  .guide-samples-toggle:hover { color: var(--ink); }
+  .guide-samples-toggle svg { transition: transform .2s; transform: rotate(180deg); }
+  .guide-samples-toggle[aria-expanded="true"] svg { transform: rotate(0deg); }
+  .guide-samples-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; overflow-y: auto; padding: 4px 0 4px; }
+  .guide-samples-list[hidden] { display: none; }
+  .guide-samples-list .group { width: 100%; font-size: 12px; color: var(--steel); margin-top: 2px; }
+  .guide-samples-list .chip { font-size: 12.5px; padding: 4px 10px; }
   .guide-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--rule); }
   .guide-form input { flex: 1; padding: 10px 12px; font-size: 14.5px; }
   .guide-form button { border: 0; border-radius: 8px; padding: 0 14px; cursor: pointer; background: var(--btn-bg); color: var(--btn-fg); font-weight: 600; font-size: 14px; }
@@ -480,6 +489,13 @@
   </div>
   <div class="guide-log" id="guideLog" aria-live="polite"></div>
   <div class="guide-suggest" id="guideSuggest"></div>
+  <div class="guide-samples">
+    <button type="button" class="guide-samples-toggle" id="guideSamplesToggle" aria-expanded="false" aria-controls="guideSamplesList">
+      <span>Try a sample request</span>
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="guide-samples-list" id="guideSamplesList" hidden></div>
+  </div>
   <form class="guide-form" id="guideForm">
     <input id="guideInput" autocomplete="off" maxlength="600" placeholder="Ask a question" aria-label="Your question">
     <button id="guideSend" type="submit">Ask</button>
@@ -829,6 +845,7 @@
     $('guideSuggest').innerHTML = '';
     $('guideInput').value = '';
     $('guideSend').disabled = false;
+    $('guideSamplesList').hidden = true; $('guideSamplesToggle').setAttribute('aria-expanded', 'false');
     if (!$('guide').hidden) openGuide(true);
     $('sendBtn').disabled = false; $('sendBtn').textContent = 'Send request';
     const t = document.createElement('div');
@@ -1155,6 +1172,29 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
     }
   }
   $('guideForm').addEventListener('submit', (e) => { e.preventDefault(); ask($('guideInput').value); });
+
+  // ---- sample requests inside the chat: same samples as the form ----
+  (function buildChatSamples() {
+    const labels = [...document.querySelectorAll('.samples [data-sample]')].map(b => ({ i: +b.dataset.sample, label: b.textContent.trim() }));
+    $('guideSamplesList').innerHTML =
+      '<span class="group">Assessment samples</span>' +
+      labels.filter(x => x.i < 5).map(x => `<button type="button" class="chip" data-chat-sample="${x.i}">${esc(x.label)}</button>`).join('') +
+      '<span class="group">Edge cases</span>' +
+      labels.filter(x => x.i >= 5).map(x => `<button type="button" class="chip" data-chat-sample="${x.i}">${esc(x.label)}</button>`).join('');
+    $('guideSamplesToggle').addEventListener('click', () => {
+      const open = $('guideSamplesList').hidden;
+      $('guideSamplesList').hidden = !open;
+      $('guideSamplesToggle').setAttribute('aria-expanded', String(open));
+    });
+    $('guideSamplesList').querySelectorAll('[data-chat-sample]').forEach(btn => btn.addEventListener('click', () => {
+      if ($('guideSend').disabled) return; // wait for the current answer
+      const i = +btn.dataset.chatSample, smp = SAMPLES[i];
+      const [name, email] = SAMPLE_PEOPLE[i % SAMPLE_PEOPLE.length];
+      $('guideSamplesList').hidden = true;
+      $('guideSamplesToggle').setAttribute('aria-expanded', 'false');
+      ask(`Please send this support request for me.\nName: ${name}\nEmail: ${email}${smp.account ? `\nAccount: ${smp.account}` : ''}\nMessage: ${smp.message}`);
+    }));
+  })();
 
   function drawHistory() {
     $('historyWrap').innerHTML = `<table>
