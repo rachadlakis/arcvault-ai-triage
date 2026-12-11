@@ -1,8 +1,7 @@
 // STEPS 4-6 — ROUTING, STRUCTURED OUTPUT, HUMAN ESCALATION.
 // Routing is plain code (not the LLM) so it is predictable, testable and easy to change.
-// Both paths (confident, and low-confidence + second opinion) meet at "Merge Classifications".
-const base = $('Merge Classifications').item.json;
-const cls = base.classification;
+const base = $('Normalize Input').item.json;
+const cls = $('Parse Classification').item.json.classification;
 const enr = $json.output;
 if (!enr || !enr.summary) throw new Error(`Enrichment failed for ${base.request_id}`);
 
@@ -25,11 +24,8 @@ const standardQueue = ROUTES[cls.category] || FALLBACK_QUEUE;
 const reasons = [];
 const text = base.message.toLowerCase();
 
-// Step 4 fallback already ran: anything still below the threshold was checked twice and is still unclear.
 if (cls.confidence < CONFIDENCE_THRESHOLD)
-  reasons.push(cls.fallback?.used
-    ? `Low confidence after second opinion (${cls.confidence.toFixed(2)} < ${CONFIDENCE_THRESHOLD})`
-    : `Low confidence (${cls.confidence.toFixed(2)} < ${CONFIDENCE_THRESHOLD})`);
+  reasons.push(`Low confidence (${cls.confidence.toFixed(2)} < ${CONFIDENCE_THRESHOLD})`);
 
 if (cls.category === 'Incident/Outage')
   reasons.push('Classified as Incident/Outage');
@@ -64,7 +60,6 @@ return {
       priority: cls.priority,
       confidence: cls.confidence,
       reasoning: cls.reasoning,
-      fallback: cls.fallback ?? { used: false },
     },
     enrichment: {
       core_issue: enr.core_issue,
@@ -81,7 +76,7 @@ return {
       escalation_reasons: [...new Set(reasons)],
     },
     summary: enr.summary,
-    model: cls.fallback?.used ? 'claude-sonnet-5-5 + claude-opus-5-5 (second opinion)' : 'claude-sonnet-5-5',
+    model: 'claude-sonnet-5-5',
     processed_at: new Date().toISOString(),
   },
 };

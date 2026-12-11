@@ -11,7 +11,6 @@ return {
       priority: c.priority,
       confidence: Math.max(0, Math.min(1, Number(c.confidence) || 0)), // clamp to 0..1
       reasoning: c.reasoning,
-      fallback: { used: false },
     },
   },
 };

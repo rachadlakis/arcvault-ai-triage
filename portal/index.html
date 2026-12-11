@@ -270,12 +270,6 @@
   .tag { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; background: var(--field); border: 1px solid var(--rule); }
   .tag.high { background: var(--alert-wash); border-color: var(--alert-border); color: var(--alert-ink); }
   .tag.medium { background: var(--brass-wash); border-color: var(--brass-border); color: var(--brass-ink); }
-  .tag.second { border-style: dashed; border-color: var(--brass); color: var(--brass-ink); }
-  .second-op { display: grid; gap: 6px; }
-  .second-op .pass { display: grid; grid-template-columns: 100px 1fr auto; gap: 10px; align-items: baseline; max-width: 420px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--field); }
-  .second-op .pass span { color: var(--steel); font-size: 13px; }
-  .second-op .pass em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--steel); }
-  .second-op p { margin: 2px 0 0; color: var(--steel); font-size: 13.5px; }
   .tag.esc { background: var(--alert); color: var(--on-alert); border-color: var(--alert); }
   .summary { font-size: 17px; line-height: 1.6; margin: 0 0 20px; max-width: 70ch; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; font-size: 14.5px; }
@@ -666,13 +660,6 @@
 
   function showResult(r) {
     const c = r.classification || {}, en = r.enrichment || {}, rt = r.routing || {};
-    const fb = c.fallback || { used: false };
-    const pctOf = (x) => Math.round((x ?? 0) * 100) + '%';
-    const OUTCOME = {
-      confirmed: 'The stronger model agreed and was confident.',
-      changed: 'The stronger model chose a different category and was confident.',
-      still_uncertain: 'Still unclear after two checks, so a person decides.',
-    };
     playRoute(r);
     $('boardSub').textContent = rt.escalated
       ? `Held for human review. It would normally go to ${rt.standard_queue} (dashed box).`
@@ -687,17 +674,12 @@
       <div class="verdict">
         <span class="tag">${esc(c.category)}</span>
         <span class="tag ${pClass}">${esc(c.priority)} priority</span>
-        ${fb.used ? '<span class="tag second">Second opinion used</span>' : ''}
         ${rt.escalated ? '<span class="tag esc">Needs human review</span>' : ''}
       </div>
       <p class="summary">${esc(r.summary)}</p>
       <dl>
         <dt>Core issue</dt><dd>${esc(en.core_issue)}</dd>
         <dt>Confidence</dt><dd>${gauge(c.confidence ?? 0)}</dd>
-        ${fb.used ? `<dt>Second opinion</dt><dd class="second-op">
-          <div class="pass"><span>First check</span><b>${esc(fb.first_pass?.category)}</b><em>${pctOf(fb.first_pass?.confidence)}</em></div>
-          <div class="pass"><span>Second check</span><b>${esc(fb.second_opinion?.category)}</b><em>${pctOf(fb.second_opinion?.confidence)}</em></div>
-          <p>${esc(OUTCOME[fb.outcome] || '')}</p></dd>` : ''}
         <dt>Urgency</dt><dd>${esc(en.urgency_signal)}${en.urgency_reason ? ' — ' + esc(en.urgency_reason) : ''}</dd>
         <dt>Details found</dt><dd>${idList.length ? `<span class="ids">${idList.map(i => `<span class="id">${esc(i)}</span>`).join('')}</span>` : '<span class="muted">None</span>'}</dd>
         ${rt.escalated ? `<dt>Why review</dt><dd><ul class="reasons">${(rt.escalation_reasons || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd>` : ''}
