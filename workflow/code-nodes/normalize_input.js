@@ -27,8 +27,7 @@ if (isEmail) {
   source = 'Email';
   sender = raw.from?.value?.[0]?.address ?? raw.from?.text ?? raw.From ?? null;
   const subject = String(raw.subject ?? raw.Subject ?? '')
-    .replace(/^\s*((re|fwd?|aw)\s*:\s*)+/i, '')   // drop Re: / Fwd: prefixes
-    .replace(/^\s*\[?ArcVault\]?\s*:?\s*/i, '');     // drop the [ArcVault] tag
+    .replace(/^\s*((re|fwd?|aw)\s*:\s*|\[?arcvault\]?\s*:?\s*)+/i, ''); // drop Re:/Fwd: and the [ArcVault] tag, in any order
   const body = stripQuoted(raw.text ?? raw.snippet ?? '');
   message = (subject ? `Subject: ${subject}\n\n` : '') + body;
 } else {
