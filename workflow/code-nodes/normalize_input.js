@@ -7,6 +7,16 @@
 // Set your Webhook.site URL ONCE here. Every queue node posts to it with ?queue=<name>.
 const QUEUE_WEBHOOK_URL = 'https://webhook.site/REPLACE-WITH-YOUR-ID';
 
+// Remove quoted replies from email text: everything after "On ... wrote:" or "-----Original Message-----",
+// plus any remaining lines that start with ">".
+function stripQuoted(text) {
+  let t = String(text ?? '').replace(/\r\n/g, '\n').replace(/[  ]/g, ' ');
+  t = t.split(/\n[ \t]*On [^\n]{0,200}?(?:\n[^\n]{0,200}?){0,2}wrote:[ \t]*\n/i)[0];
+  t = t.split(/\n[ \t]*-{2,}[ \t]*Original Message[ \t]*-{2,}/i)[0];
+  t = t.split(/\n[ \t]*From:[^\n]*\n[ \t]*(?:Sent|Date):/i)[0];
+  return t.split('\n').filter((l) => !/^\s*>/.test(l)).join('\n').trim();
+}
+
 let raw = $json.body ?? $json;
 // The web portal sends JSON as text/plain (avoids a CORS preflight), so parse it here.
 if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = { message: raw }; } }
@@ -16,8 +26,10 @@ let source, message, sender = null;
 if (isEmail) {
   source = 'Email';
   sender = raw.from?.value?.[0]?.address ?? raw.from?.text ?? raw.From ?? null;
-  const subject = (raw.subject ?? raw.Subject ?? '').replace(/^\s*\[ArcVault\]\s*/i, '');
-  const body = String(raw.text ?? raw.snippet ?? '').trim();
+  const subject = String(raw.subject ?? raw.Subject ?? '')
+    .replace(/^\s*((re|fwd?|aw)\s*:\s*)+/i, '')   // drop Re: / Fwd: prefixes
+    .replace(/^\s*\[?ArcVault\]?\s*:?\s*/i, '');     // drop the [ArcVault] tag
+  const body = stripQuoted(raw.text ?? raw.snippet ?? '');
   message = (subject ? `Subject: ${subject}\n\n` : '') + body;
 } else {
   source = raw.source ?? raw.Source ?? ($json.formMode ? 'Web Form' : 'Unknown');
