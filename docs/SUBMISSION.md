@@ -16,7 +16,7 @@ Send to your recruiting contact at Valsoft, subject **AI Engineer Assessment —
 
 1. In n8n, check the credentials on both Claude Model nodes and both Sheets nodes.
 2. Clear the **All Requests** and **Escalations** tabs (keep row 1).
-3. Click **Execute workflow** (Manual Trigger, 5 samples).
+3. In **Load Sample Messages**, set `const SET = 'assessment';` (5 samples), then click **Execute workflow**. Switch back to `'edge'` afterwards to test the 8 edge cases.
 4. Open the execution → **Convert to JSON File** → download `arcvault_triage_output.json`.
 5. Save it as `output/arcvault_triage_output.json` in this repo.
 6. Check every record: category, priority, confidence, identifiers, queue, escalation flag and summary are filled in; #5 (dashboard) is escalated; #3 (invoice, $260) is not.
