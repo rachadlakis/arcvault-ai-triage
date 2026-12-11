@@ -54,7 +54,7 @@ Manual ─┘    Input        (category,          (entities,       Escalate     
    The record keeps the `standard_queue` it would have gone to, so the reviewer can forward it in one step.
 6. **Output.** Every record is:
    - sent to its queue (Webhook.site stands in for Jira, Slack, PagerDuty, etc.)
-   - saved to `arcvault_triage_output.json`
+   - collected into `arcvault_triage_output.json` (download it from the "Convert to JSON File" node in the execution view; works on n8n Cloud)
    - added as a row to Google Sheets: every record to the **All Requests** tab, and escalated records also to the **Escalations** tab (the human review queue)
    - returned to the webhook caller
 
@@ -76,7 +76,7 @@ Both tools run in the page; Claude decides when to call them. The API key lives 
 3. **Queues:** in the "Normalize Input" node, set `QUEUE_WEBHOOK_URL` to your own Webhook.site URL.
 4. **Gmail (optional):** on the Gmail Trigger node, create a Gmail OAuth2 credential. Only unread emails with `[ArcVault]` in the subject are processed. If you don't use Gmail, delete the node or swap in the Email Trigger (IMAP) node.
 5. **Google Sheets:** create a Google Sheet with two empty tabs named **All Requests** and **Escalations**. In both "Sheets:" nodes, select your Google Sheets OAuth2 credential, paste the sheet URL, and pick the tab. Headers are written automatically on the first run.
-6. **Output file:** the file is written to `/home/node/.n8n-files/` (the Docker default). Change the path in "Write Output File" if your n8n runs elsewhere.
+6. **Output file:** open a finished execution and download `arcvault_triage_output.json` from the "Convert to JSON File" node. (The workflow doesn't write to disk, so it works on n8n Cloud.)
 7. **Run:** click **Execute workflow** to process the 5 sample messages.
 
 ## Using the support portal

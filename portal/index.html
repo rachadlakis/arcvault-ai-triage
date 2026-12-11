@@ -710,7 +710,15 @@
     try {
       // text/plain keeps this a "simple" request, so the browser skips the CORS preflight.
       const res = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload) });
-      if (!res.ok) throw new Error(`The workflow answered with HTTP ${res.status}.`);
+      if (!res.ok) {
+        let detail = '';
+        try { const t = await res.text(); try { const j = JSON.parse(t); detail = j.message || j.error || t; } catch { detail = t; } } catch {}
+        const tips = {
+          404: 'n8n has no active webhook at this URL. Activate the workflow, or use the /webhook-test/ URL right after clicking "Listen for test event".',
+          500: 'A node in the workflow failed. In n8n, open Executions, click the failed run, and look for the red node.',
+        };
+        throw new Error([`The workflow answered with HTTP ${res.status}.`, detail && `n8n says: "${String(detail).slice(0, 200).replace(/\.?\s*$/, '')}".`, tips[res.status]].filter(Boolean).join(' '));
+      }
       let data = await res.json();
       if (Array.isArray(data)) data = data[0];
       if (data && data.json) data = data.json;
