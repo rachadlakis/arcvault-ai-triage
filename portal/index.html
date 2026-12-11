@@ -740,6 +740,8 @@
   // ---- submit ----
   const history = [];
   let inflight = null; // AbortController for the request being sent, so Reset can cancel it
+  const SUBMIT_TIMEOUT_MS = Number(CONFIG.SUBMIT_TIMEOUT_MS) || 60000;
+  let timedOut = false, timeoutId = null;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   $('ticketForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -783,6 +785,9 @@
     try {
       // text/plain keeps this a "simple" request, so the browser skips the CORS preflight.
       inflight = new AbortController();
+      const ctrl = inflight;
+      timedOut = false;
+      timeoutId = setTimeout(() => { timedOut = true; ctrl.abort(); }, SUBMIT_TIMEOUT_MS);
       const res = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload), signal: inflight.signal });
       if (!res.ok) {
         let detail = '';
@@ -806,7 +811,8 @@
       history.unshift(data); drawHistory();
       return data;
     } catch (err) {
-      if (err.name === 'AbortError') throw err; // cancelled by Reset
+      if (err.name === 'AbortError' && !timedOut) throw err; // cancelled by Reset
+      if (err.name === 'AbortError') err = new Error(`No answer from n8n after ${SUBMIT_TIMEOUT_MS / 1000} seconds. The request may still be processing: check n8n Executions before sending it again.`);
       stopTrack(false);
       statusDone(false);
       $('wall').classList.remove('busy');
@@ -816,6 +822,7 @@
       $('result').innerHTML = `<div class="error-box">${esc(hint)}</div>`;
       throw new Error(hint);
     } finally {
+      clearTimeout(timeoutId);
       inflight = null;
       $('sendBtn').disabled = false; $('sendBtn').textContent = 'Send request';
     }

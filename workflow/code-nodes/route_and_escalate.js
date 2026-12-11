@@ -2,8 +2,33 @@
 // Routing is plain code (not the LLM) so it is predictable, testable and easy to change.
 const base = $('Normalize Input').item.json;
 const cls = $('Parse Classification').item.json.classification;
-const enr = $json.output;
-if (!enr || !enr.summary) throw new Error(`Enrichment failed for ${base.request_id}`);
+const aiEnr = $json.output;
+const enrichOk = Boolean(aiEnr && aiEnr.summary);
+// If enrichment failed, keep the request with safe defaults so a person can read it.
+const enr = enrichOk ? aiEnr : {
+  core_issue: base.message.slice(0, 200),
+  identifiers: { account_ids: [], invoice_numbers: [], error_codes: [], other: [] },
+  urgency_signal: 'Medium',
+  urgency_reason: 'AI details unavailable',
+  affected_scope: 'unknown',
+  billing_disputed_amount_usd: null,
+  summary: `AI processing failed, so this request needs a manual read. Message: ${base.message.slice(0, 300)}`,
+};
+
+// ---- Check extracted IDs really appear in the message (catches made-up values) ----
+const hay = base.message.toLowerCase();
+const appears = (v) => {
+  const tokens = String(v).toLowerCase().match(/[a-z0-9]+/g) || [];
+  if (!tokens.length) return false;
+  if (tokens.every((t) => hay.includes(t))) return true;
+  return tokens.filter((t) => /\d/.test(t)).some((t) => hay.includes(t)); // e.g. "HTTP 403" when the text says "403"
+};
+const unverified = [];
+const ids = { ...(enr.identifiers || {}) };
+for (const key of ['account_ids', 'invoice_numbers', 'error_codes']) {
+  const list = Array.isArray(ids[key]) ? ids[key] : [];
+  ids[key] = list.filter((v) => appears(v) || (unverified.push(`${key}: ${v}`), false));
+}
 
 // ---- Step 4: routing table ----
 const ROUTES = {
@@ -24,7 +49,10 @@ const standardQueue = ROUTES[cls.category] || FALLBACK_QUEUE;
 const reasons = [];
 const text = base.message.toLowerCase();
 
-if (cls.confidence < CONFIDENCE_THRESHOLD)
+if (!cls.ai_ok || !enrichOk) reasons.push('AI processing failed (needs a manual read)');
+if (base.forced_review) reasons.push(base.forced_review);
+
+if (cls.ai_ok !== false && cls.confidence < CONFIDENCE_THRESHOLD)
   reasons.push(`Low confidence (${cls.confidence.toFixed(2)} < ${CONFIDENCE_THRESHOLD})`);
 
 if (cls.category === 'Incident/Outage')
@@ -60,10 +88,12 @@ return {
       priority: cls.priority,
       confidence: cls.confidence,
       reasoning: cls.reasoning,
+      ai_ok: cls.ai_ok !== false && enrichOk,
     },
     enrichment: {
       core_issue: enr.core_issue,
-      identifiers: enr.identifiers,
+      identifiers: ids,
+      unverified_identifiers: unverified, // values the AI returned that are not in the message (removed)
       urgency_signal: enr.urgency_signal,
       urgency_reason: enr.urgency_reason,
       affected_scope: enr.affected_scope,

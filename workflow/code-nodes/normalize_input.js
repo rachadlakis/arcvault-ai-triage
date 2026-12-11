@@ -22,14 +22,18 @@ let raw = $json.body ?? $json;
 if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = { message: raw }; } }
 const isEmail = Boolean(raw.messageId || raw.threadId || raw.from?.value);
 
-let source, message, sender = null;
+let source, message, sender = null, forcedReview = null;
 if (isEmail) {
   source = 'Email';
   sender = raw.from?.value?.[0]?.address ?? raw.from?.text ?? raw.From ?? null;
   const subject = String(raw.subject ?? raw.Subject ?? '')
     .replace(/^\s*((re|fwd?|aw)\s*:\s*|\[?arcvault\]?\s*:?\s*)+/i, ''); // drop Re:/Fwd: and the [ArcVault] tag, in any order
   const body = stripQuoted(raw.text ?? raw.snippet ?? '');
-  message = (subject ? `Subject: ${subject}\n\n` : '') + body;
+  if (!body) {
+    // Email with no readable text (often only attachments or images): don't drop it, send it to a person.
+    forcedReview = 'Email has no readable text (it may contain only attachments or images)';
+  }
+  message = (subject ? `Subject: ${subject}\n\n` : '') + (body || '(This email has no text. It may contain only attachments or images.)');
 } else {
   source = raw.source ?? raw.Source ?? ($json.formMode ? 'Web Form' : 'Unknown');
   sender = raw.email ?? null;
@@ -51,6 +55,7 @@ return {
     sender,
     message,
     received_at: new Date().toISOString(),
+    forced_review: forcedReview,
     queue_webhook_url: QUEUE_WEBHOOK_URL,
   },
 };

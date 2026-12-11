@@ -11,4 +11,7 @@ window.ARCVAULT_CONFIG = {
   // n8n webhook that receives support requests.
   // Use /webhook/ when the workflow is active, or /webhook-test/ while testing in the editor.
   N8N_WEBHOOK_URL: 'https://rachadlakis.app.n8n.cloud/webhook/arcvault-intake',
+
+  // How long the portal waits for n8n before showing a timeout message (milliseconds)
+  SUBMIT_TIMEOUT_MS: 60000,
 };
