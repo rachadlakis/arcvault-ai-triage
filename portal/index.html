@@ -111,6 +111,9 @@
     font-size: 14px; color: var(--steel); white-space: nowrap;
   }
   @media (max-width: 440px) { .brand span { display: none; } }
+  @media (max-width: 560px) { #resetBtn span { display: none; } }
+  .toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 50; background: var(--btn-bg); color: var(--btn-fg); padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; box-shadow: 0 10px 24px -10px rgba(0,0,0,.4); animation: toastIn .2s ease-out; }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -6px); } }
   .top-actions { display: flex; gap: 8px; }
   .ghost.icon { padding: 8px 10px; }
   .ghost.icon svg { width: 18px; height: 18px; }
@@ -365,6 +368,10 @@
     <b>ArcVault</b><span>Support</span>
   </a>
   <div class="top-actions">
+  <button class="ghost" id="resetBtn" type="button" title="Clear the form, results, history and chat">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Reset</span>
+  </button>
   <button class="ghost icon" id="themeToggle" type="button" aria-label="Switch to dark theme">
     <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
     <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -683,6 +690,7 @@
 
   // ---- submit ----
   const history = [];
+  let inflight = null; // AbortController for the request being sent, so Reset can cancel it
   $('ticketForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -709,7 +717,8 @@
 
     try {
       // text/plain keeps this a "simple" request, so the browser skips the CORS preflight.
-      const res = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload) });
+      inflight = new AbortController();
+      const res = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload), signal: inflight.signal });
       if (!res.ok) {
         let detail = '';
         try { const t = await res.text(); try { const j = JSON.parse(t); detail = j.message || j.error || t; } catch { detail = t; } } catch {}
@@ -731,6 +740,7 @@
       showResult(data);
       history.unshift(data); drawHistory();
     } catch (err) {
+      if (err.name === 'AbortError') return; // cancelled by Reset
       stopTrack(false);
       statusDone(false);
       $('wall').classList.remove('busy');
@@ -739,9 +749,42 @@
         : esc(err.message);
       $('result').innerHTML = `<div class="error-box">${hint}</div>`;
     } finally {
+      inflight = null;
       $('sendBtn').disabled = false; $('sendBtn').textContent = 'Send request';
     }
   });
+
+  // ---- reset: clear everything from this session (settings and theme stay) ----
+  const EMPTY_RESULT = '<p class="empty">Send a request to see which team picks it up and why.</p>';
+  function resetPortal() {
+    if (inflight) inflight.abort();
+    if (guideAbort) guideAbort.abort();
+    timers.forEach(clearTimeout); clearInterval(clock);
+    document.querySelectorAll('.token').forEach(t => t.remove());
+    $('ticketForm').reset();
+    $('formError').textContent = '';
+    steps.forEach(li => li.classList.remove('active', 'done'));
+    $('status').className = 'status'; $('status').innerHTML = '';
+    $('boardSub').textContent = 'Each box is a team queue.';
+    $('result').innerHTML = EMPTY_RESULT;
+    Object.keys(counts).forEach(k => delete counts[k]);
+    drawWall();
+    $('wall').classList.remove('busy');
+    history.length = 0;
+    $('historyWrap').innerHTML = '<p class="muted">Nothing sent yet.</p>';
+    chat.length = 0;
+    $('guideLog').innerHTML = '';
+    $('guideSuggest').innerHTML = '';
+    $('guideInput').value = '';
+    $('guideSend').disabled = false;
+    if (!$('guide').hidden) openGuide(true);
+    $('sendBtn').disabled = false; $('sendBtn').textContent = 'Send request';
+    const t = document.createElement('div');
+    t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = 'Portal reset';
+    document.body.appendChild(t); setTimeout(() => t.remove(), 1600);
+    $('message').focus();
+  }
+  $('resetBtn').addEventListener('click', resetPortal);
 
   function showResult(r) {
     const c = r.classification || {}, en = r.enrichment || {}, rt = r.routing || {};
@@ -782,6 +825,7 @@
     'What if I report the site is down?',
   ];
   const chat = [];
+  let guideAbort = null;
   const CLAUDE_MODEL = CONFIG.CLAUDE_MODEL || 'claude-haiku-5-5';
 
   const GUIDE_SYSTEM = `You are the ArcVault support guide. You answer questions about how ArcVault's support intake works: what happens after a customer sends a request, who sees it, and why.
@@ -879,6 +923,7 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
         'anthropic-dangerous-direct-browser-access': 'true',
       },
       body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 700, system: GUIDE_SYSTEM, tools: GUIDE_TOOLS, messages }),
+      signal: guideAbort?.signal,
     });
     if (!res.ok) {
       let detail = '';
@@ -954,6 +999,7 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
     const typing = addMsg('bot', '');
     typing.innerHTML = '<span class="typing" aria-label="Typing"><i></i><i></i><i></i></span>';
     typing.style.padding = '0';
+    guideAbort = new AbortController();
     try {
       const answer = await answerWithClaude(question);
       if (!answer) throw new Error('Claude replied without an answer. Try again.');
@@ -961,6 +1007,7 @@ Requests arrive by email, this support portal, a web form, or an API webhook. Ev
       addMsg('bot', answer);
       chat.push({ role: 'user', text: question }, { role: 'assistant', text: answer });
     } catch (err) {
+      if (err.name === 'AbortError') return; // cancelled by Reset
       typing.remove();
       addMsg('err', err instanceof TypeError ? "Couldn't reach Claude. Check your internet connection and try again." : err.message);
     } finally {
