@@ -11,7 +11,7 @@ Built for the Valsoft AI Engineer technical assessment. ArcVault is a fictional 
 | `workflow/ArcVault_Triage_Workflow.json` | The n8n workflow. Import this into n8n. |
 | `workflow/prompts/` | The system prompts and JSON schemas used by the two Claude steps. |
 | `workflow/code-nodes/` | The JavaScript inside each Code node, as plain files for easy reading. |
-| `portal/index.html` | A mock ArcVault support portal that sends requests to the workflow and shows the result. |
+| `portal/index.html` | A mock ArcVault support portal that sends requests to the workflow, shows the result, and has a support guide chat. |
 
 ## How it works
 
@@ -25,7 +25,10 @@ Manual ─┘    Input        (category,          (entities,       Escalate     
                                                                     │            ├─ General Triage
                                                                     │            └─ Human Review (Escalation)
                                                                     ├─► JSON output file
+                                                                    ├─► Google Sheets (All Requests + Escalations tabs)
                                                                     └─► Webhook response (portal)
+
+Assistant Webhook ─► Prepare Chat ─► Claude: Support Guide (Haiku) ─► Respond   (portal chat)
 ```
 
 1. **Ingestion.** Four triggers: Gmail (emails with `[ArcVault]` in the subject), a webhook (used by the portal), an n8n form, and a manual run of the 5 sample messages. All of them feed one "Normalize Input" step, so the rest of the flow sees the same shape.
@@ -50,16 +53,25 @@ Manual ─┘    Input        (category,          (entities,       Escalate     
    - it mentions security words ("breach", "unauthorized access", "data leak", "hacked", "compromised")
 
    The record keeps the `standard_queue` it would have gone to, so the reviewer can forward it in one step.
-6. **Output.** Every record is sent to its queue (Webhook.site stands in for Jira, Slack, PagerDuty, etc.), saved to `arcvault_triage_output.json`, and returned to the webhook caller.
+6. **Output.** Every record is:
+   - sent to its queue (Webhook.site stands in for Jira, Slack, PagerDuty, etc.)
+   - saved to `arcvault_triage_output.json`
+   - added as a row to Google Sheets: every record to the **All Requests** tab, and escalated records also to the **Escalations** tab (the human review queue)
+   - returned to the webhook caller
+
+### Support guide chat
+
+A separate small flow answers questions about how intake works (`POST /webhook/arcvault-assistant`). It uses Claude Haiku (fast and cheap) with a system prompt that describes the pipeline, the routing table and the escalation rules. It answers only from that description, refuses to look up accounts or invoices, and points customers to the form for real issues. The portal's "How does this work?" button opens it.
 
 ## Setup
 
 1. **Import:** in n8n, go to Workflows → Import from File and choose `workflow/ArcVault_Triage_Workflow.json`.
-2. **Claude:** create an Anthropic credential with your API key and select it on both "Claude Model" nodes. The model is `claude-sonnet-5-5`; you can switch to `claude-haiku-5-5` for lower cost.
+2. **Claude:** create an Anthropic credential with your API key and select it on all three "Claude Model" nodes. Classify and Enrich use `claude-sonnet-5-5`; the support guide uses `claude-haiku-5-5`.
 3. **Queues:** in the "Normalize Input" node, set `QUEUE_WEBHOOK_URL` to your own Webhook.site URL.
 4. **Gmail (optional):** on the Gmail Trigger node, create a Gmail OAuth2 credential. Only unread emails with `[ArcVault]` in the subject are processed. If you don't use Gmail, delete the node or swap in the Email Trigger (IMAP) node.
-5. **Output file:** the file is written to `/home/node/.n8n-files/` (the Docker default). Change the path in "Write Output File" if your n8n runs elsewhere.
-6. **Run:** click **Execute workflow** to process the 5 sample messages.
+5. **Google Sheets:** create a Google Sheet with two empty tabs named **All Requests** and **Escalations**. In both "Sheets:" nodes, create a Google Sheets OAuth2 credential, paste the sheet URL, and pick the tab. Headers are written automatically on the first run.
+6. **Output file:** the file is written to `/home/node/.n8n-files/` (the Docker default). Change the path in "Write Output File" if your n8n runs elsewhere.
+7. **Run:** click **Execute workflow** to process the 5 sample messages.
 
 ## Using the support portal
 
@@ -70,6 +82,7 @@ Open `portal/index.html` in a browser (or serve the folder with `npx serve porta
    - production: `http://localhost:5678/webhook/arcvault-intake` (workflow must be active)
 2. Type a request or pick a sample, then click **Send request**.
 3. The portal shows which queue picked it up, why, the extracted details, and the full JSON record.
+4. Click **How does this work?** (bottom right) to ask the support guide. It calls the same address with `arcvault-assistant` in place of `arcvault-intake`.
 
 You can also pass the URL directly: `index.html?webhook=http://localhost:5678/webhook/arcvault-intake`.
 
