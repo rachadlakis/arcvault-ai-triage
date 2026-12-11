@@ -28,9 +28,6 @@ Manual ─┘    Input        (category,          (entities,       Escalate     
                                                                     ├─► Google Sheets (All Requests + Escalations tabs)
                                                                     └─► Webhook response (portal)
 
-Assistant Webhook ─► Prepare Chat ─► Support Guide Agent (Haiku) ─► Respond   (portal chat)
-                                          ├─ tool: lookup_request   (Google Sheets, by exact request ID)
-                                          └─ tool: preview_routing  (same routing + escalation rules, as code)
 ```
 
 1. **Ingestion.** Four triggers: Gmail (emails with `[ArcVault]` in the subject), a webhook (used by the portal), an n8n form, and a manual run of the 5 sample messages. All of them feed one "Normalize Input" step, so the rest of the flow sees the same shape.
@@ -63,22 +60,22 @@ Assistant Webhook ─► Prepare Chat ─► Support Guide Agent (Haiku) ─► 
 
 ### Support guide chat
 
-A separate small flow answers questions about how intake works (`POST /webhook/arcvault-assistant`). It is an AI agent on Claude Haiku (fast and cheap) with a system prompt that describes the pipeline, plus two tools:
+The portal has a "How does this work?" chat that calls Claude (`claude-haiku-5-5`) **directly from the browser**, with tool use:
 
 | Tool | What it does | Example question |
 |---|---|---|
-| `lookup_request` | Reads the **All Requests** sheet and finds one row by its exact request ID. The agent shares only category, priority, queue, escalation status and summary, never the sender's email. | "Where is my request PORTAL-MXIWVGKZ?" |
-| `preview_routing` | Runs the **same** routing table and escalation rules as "Route & Escalate" on a hypothetical request, so "what if" answers are exact, not guessed. | "Where would a $700 billing error go?" |
+| `lookup_request` | Finds a request sent from this browser session by its ID, and shares only category, priority, queue, review status and summary. | "Where is my request PORTAL-MXIWVGKZ?" |
+| `preview_routing` | Runs the **same** routing table and escalation rules as "Route & Escalate", so "what if" answers are exact, not guessed. | "Where would a $700 billing error go?" |
 
-Lookups need an exact ID, so customers can't browse other people's requests. The portal sends the customer's most recent request ID with each question, so "where is my request?" just works. The "How does this work?" button opens it.
+Both tools run in the page; Claude decides when to call them. The API key is entered in the portal's **Settings** and saved only in that browser's local storage. It is never written into the page or the repo. This is fine for a demo; in production the call would go through a backend (for example an n8n webhook) so customers never need a key.
 
 ## Setup
 
 1. **Import:** in n8n, go to Workflows → Import from File and choose `workflow/ArcVault_Triage_Workflow.json`.
-2. **Claude:** create an Anthropic credential with your API key and select it on all three "Claude Model" nodes. Classify and Enrich use `claude-sonnet-5-5`; the support guide uses `claude-haiku-5-5`.
+2. **Claude:** create an Anthropic credential with your API key and select it on both "Claude Model" nodes (Classify and Enrich use `claude-sonnet-5-5`).
 3. **Queues:** in the "Normalize Input" node, set `QUEUE_WEBHOOK_URL` to your own Webhook.site URL.
 4. **Gmail (optional):** on the Gmail Trigger node, create a Gmail OAuth2 credential. Only unread emails with `[ArcVault]` in the subject are processed. If you don't use Gmail, delete the node or swap in the Email Trigger (IMAP) node.
-5. **Google Sheets:** create a Google Sheet with two empty tabs named **All Requests** and **Escalations**. In both "Sheets:" nodes and in "Tool: Look Up Request", select your Google Sheets OAuth2 credential, paste the sheet URL, and pick the tab. Headers are written automatically on the first run.
+5. **Google Sheets:** create a Google Sheet with two empty tabs named **All Requests** and **Escalations**. In both "Sheets:" nodes, select your Google Sheets OAuth2 credential, paste the sheet URL, and pick the tab. Headers are written automatically on the first run.
 6. **Output file:** the file is written to `/home/node/.n8n-files/` (the Docker default). Change the path in "Write Output File" if your n8n runs elsewhere.
 7. **Run:** click **Execute workflow** to process the 5 sample messages.
 
@@ -86,12 +83,12 @@ Lookups need an exact ID, so customers can't browse other people's requests. The
 
 Open `portal/index.html` in a browser (or serve the folder with `npx serve portal`).
 
-1. Click **Connect workflow** and paste the webhook URL:
-   - test mode: `http://localhost:5678/webhook-test/arcvault-intake` (click "Listen for test event" in n8n first)
-   - production: `http://localhost:5678/webhook/arcvault-intake` (workflow must be active)
+1. Click **Settings** (top right).
+   - **n8n webhook URL:** defaults to `https://rachadlakis.app.n8n.cloud/webhook/arcvault-intake` (workflow must be active). Use `/webhook-test/` instead right after clicking "Listen for test event".
+   - **Claude API key:** needed only for the chat. Saved in this browser only.
 2. Type a request or pick a sample, then click **Send request**.
 3. The portal shows which queue picked it up, why, the extracted details, and the full JSON record.
-4. Click **How does this work?** (bottom right) to ask the support guide. It calls the same address with `arcvault-assistant` in place of `arcvault-intake`.
+4. Click **How does this work?** (bottom right) to ask the support guide.
 
 You can also pass the URL directly: `index.html?webhook=http://localhost:5678/webhook/arcvault-intake`.
 
