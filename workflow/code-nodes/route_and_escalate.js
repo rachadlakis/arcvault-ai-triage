@@ -107,6 +107,6 @@ return {
     },
     summary: enr.summary,
     model: 'claude-sonnet-5-5',
-    processed_at: new Date().toISOString(),
+    processed_at: DateTime.now().setZone('Asia/Beirut').startOf('second').toISO({ suppressMilliseconds: true }), // Lebanon time, e.g. 2026-12-11T16:52:45+02:00
   },
 };

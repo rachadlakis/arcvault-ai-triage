@@ -55,7 +55,7 @@ return {
     source,
     sender,
     message,
-    received_at: new Date().toISOString(),
+    received_at: DateTime.now().setZone('Asia/Beirut').startOf('second').toISO({ suppressMilliseconds: true }), // Lebanon time, e.g. 2026-12-11T16:52:45+02:00
     forced_review: forcedReview,
     queue_webhook_url: QUEUE_WEBHOOK_URL,
   },
