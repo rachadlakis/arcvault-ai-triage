@@ -1,3 +1,5 @@
+<img src="portal/assets/arcvault-icon-512.png" alt="ArcVault icon" width="96" align="right">
+
 # ArcVault AI Intake & Triage
 
 An n8n workflow that reads inbound customer requests, uses Claude to classify and enrich them, routes each one to the right team queue, and flags risky or unclear requests for human review.
