@@ -10,7 +10,7 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "eeab292c-2cd0-432d-9ee2-25b45a6eb63c",
+      "id": "3f871dca-39b2-47f3-8363-f36c0f6cceb4",
       "name": "Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -18,7 +18,7 @@
         0,
         0
       ],
-      "webhookId": "da026608-0054-4571-9f27-c4a19ac2b96a"
+      "webhookId": "6c7d7154-412e-4522-8c55-786aabe607b6"
     },
     {
       "parameters": {
@@ -36,7 +36,7 @@
         },
         "options": {}
       },
-      "id": "e3168081-0570-4bd2-a283-fe633a648ea0",
+      "id": "287487c7-29f2-46f9-89ae-e8ee39406a98",
       "name": "Gmail Trigger",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -48,7 +48,7 @@
     },
     {
       "parameters": {},
-      "id": "18eda18a-4d1c-4642-86d7-85f8083036f0",
+      "id": "1b658443-f5d8-4a8c-a87b-fd2681797601",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -61,7 +61,7 @@
       "parameters": {
         "jsCode": "// Test data from the assessment. Click \"Execute workflow\" to run all 5 at once.\nconst samples = [\n  { request_id: 'REQ-001', source: 'Email', message: \"Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday.\" },\n  { request_id: 'REQ-002', source: 'Web Form', message: \"We'd love to see a bulk export feature for our audit logs. We're a compliance-heavy org and this would save us hours every month.\" },\n  { request_id: 'REQ-003', source: 'Support Portal', message: \"Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month. Can someone look into this?\" },\n  { request_id: 'REQ-004', source: 'Email', message: \"I'm not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We're evaluating switching our auth provider.\" },\n  { request_id: 'REQ-005', source: 'Web Form', message: \"Your dashboard stopped loading for us around 2pm EST. Checked our end — it's definitely on yours. Multiple users affected.\" },\n];\nreturn samples.map(s => ({ json: s }));\n"
       },
-      "id": "65b2e6d1-498e-427a-8b87-aeebfe6b7719",
+      "id": "af921bfd-7c37-4cae-b1b8-b57390606fa3",
       "name": "Load Sample Messages",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -75,7 +75,7 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// STEP 1 — INGESTION: one clean record, whatever started the workflow.\n//  - Webhook: { body: { request_id?, source, message } }\n//  - Form:    { Source, Message, submittedAt }\n//  - Manual:  { request_id, source, message } from \"Load Sample Messages\"\n//  - Gmail:   { id, subject, text, from: { value: [{ address }] } }  (Simplify = off)\n\n// Set your Webhook.site URL ONCE here. Every queue node posts to it with ?queue=<name>.\nconst QUEUE_WEBHOOK_URL = 'https://webhook.site/REPLACE-WITH-YOUR-ID';\n\nlet raw = $json.body ?? $json;\n// The web portal sends JSON as text/plain (avoids a CORS preflight), so parse it here.\nif (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = { message: raw }; } }\nconst isEmail = Boolean(raw.messageId || raw.threadId || raw.from?.value);\n\nlet source, message, sender = null;\nif (isEmail) {\n  source = 'Email';\n  sender = raw.from?.value?.[0]?.address ?? raw.from?.text ?? raw.From ?? null;\n  const subject = (raw.subject ?? raw.Subject ?? '').replace(/^\\s*\\[ArcVault\\]\\s*/i, '');\n  const body = String(raw.text ?? raw.snippet ?? '').trim();\n  message = (subject ? `Subject: ${subject}\\n\\n` : '') + body;\n} else {\n  source = raw.source ?? raw.Source ?? ($json.formMode ? 'Web Form' : 'Unknown');\n  sender = raw.email ?? null;\n  message = String(raw.message ?? raw.Message ?? raw.text ?? '');\n}\nmessage = message.trim().slice(0, 4000); // cap very long emails (cost + prompt safety)\nif (!message) throw new Error('Inbound request has no message text');\n\nreturn {\n  json: {\n    request_id: raw.request_id || (isEmail ? `EMAIL-${raw.id}` : `REQ-${Date.now()}`),\n    source,\n    sender,\n    message,\n    received_at: new Date().toISOString(),\n    queue_webhook_url: QUEUE_WEBHOOK_URL,\n  },\n};\n"
       },
-      "id": "3bca29fe-1d99-4795-9b75-98308bc95a61",
+      "id": "a6907194-5369-4d5b-8cfd-bfdad1e8e968",
       "name": "Normalize Input",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -98,7 +98,7 @@
           ]
         }
       },
-      "id": "bd1429e2-b197-4f61-9ef3-eb2f2bdff7bf",
+      "id": "7aa51cfb-8c82-4075-b58c-3d58603dabe7",
       "name": "Claude: Classify",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.5,
@@ -121,7 +121,7 @@
           "maxTokensToSample": 1024
         }
       },
-      "id": "b88ea1e6-4095-41dd-863e-8cca13cf5778",
+      "id": "dd3d1608-bff3-422c-a752-a6ac4a20b5f4",
       "name": "Claude Model (Classify)",
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
@@ -135,7 +135,7 @@
         "schemaType": "manual",
         "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"reasoning\": {\n      \"type\": \"string\",\n      \"description\": \"One or two sentences: why this category and priority.\"\n    },\n    \"category\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Bug Report\",\n        \"Feature Request\",\n        \"Billing Issue\",\n        \"Technical Question\",\n        \"Incident/Outage\"\n      ]\n    },\n    \"priority\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Low\",\n        \"Medium\",\n        \"High\"\n      ]\n    },\n    \"confidence\": {\n      \"type\": \"number\",\n      \"minimum\": 0,\n      \"maximum\": 1\n    }\n  },\n  \"required\": [\n    \"reasoning\",\n    \"category\",\n    \"priority\",\n    \"confidence\"\n  ]\n}"
       },
-      "id": "19026a04-a036-410f-9e48-91d6024a34dc",
+      "id": "82615b40-3fbe-405c-a3ed-8b6d8536e586",
       "name": "Classification Schema",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
@@ -149,7 +149,7 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// Check the classification from Claude and pass it on with the original message.\nconst base = $('Normalize Input').item.json;\nconst c = $json.output;\nif (!c || !c.category) throw new Error(`Classification failed for ${base.request_id}`);\n\nreturn {\n  json: {\n    ...base,\n    classification: {\n      category: c.category,\n      priority: c.priority,\n      confidence: Math.max(0, Math.min(1, Number(c.confidence) || 0)), // clamp to 0..1\n      reasoning: c.reasoning,\n    },\n  },\n};\n"
       },
-      "id": "a311d432-b911-4b17-b13e-7d8fd230ca02",
+      "id": "4abda87b-b102-4a68-a6f9-6b6c1588b8c8",
       "name": "Parse Classification",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -172,7 +172,7 @@
           ]
         }
       },
-      "id": "8e684ccd-866a-4283-818b-1746ae189114",
+      "id": "99941e4c-9e0f-40bb-90f5-201ec704a2a9",
       "name": "Claude: Enrich",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.5,
@@ -195,7 +195,7 @@
           "maxTokensToSample": 1024
         }
       },
-      "id": "722ed016-40da-4217-9b41-bf79bb86d7b0",
+      "id": "95d7a9fb-b07c-44c9-994a-dc7780013bfe",
       "name": "Claude Model (Enrich)",
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
@@ -209,7 +209,7 @@
         "schemaType": "manual",
         "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"core_issue\": {\n      \"type\": \"string\"\n    },\n    \"identifiers\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"account_ids\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          }\n        },\n        \"invoice_numbers\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          }\n        },\n        \"error_codes\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          }\n        },\n        \"other\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          }\n        }\n      },\n      \"required\": [\n        \"account_ids\",\n        \"invoice_numbers\",\n        \"error_codes\",\n        \"other\"\n      ]\n    },\n    \"urgency_signal\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Low\",\n        \"Medium\",\n        \"High\"\n      ]\n    },\n    \"urgency_reason\": {\n      \"type\": \"string\"\n    },\n    \"affected_scope\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"single_user\",\n        \"multiple_users\",\n        \"all_users\",\n        \"unknown\"\n      ]\n    },\n    \"billing_disputed_amount_usd\": {\n      \"type\": [\n        \"number\",\n        \"null\"\n      ]\n    },\n    \"summary\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"core_issue\",\n    \"identifiers\",\n    \"urgency_signal\",\n    \"urgency_reason\",\n    \"affected_scope\",\n    \"billing_disputed_amount_usd\",\n    \"summary\"\n  ]\n}"
       },
-      "id": "620dd87e-5c78-4a4b-ab7a-eb4c73ad36d0",
+      "id": "1548eecf-2f73-4f33-be6b-b1a8e56fe4ff",
       "name": "Enrichment Schema",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
@@ -223,7 +223,7 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// STEPS 4-6 — ROUTING, STRUCTURED OUTPUT, HUMAN ESCALATION.\n// Routing is plain code (not the LLM) so it is predictable, testable and easy to change.\nconst base = $('Normalize Input').item.json;\nconst cls = $('Parse Classification').item.json.classification;\nconst enr = $json.output;\nif (!enr || !enr.summary) throw new Error(`Enrichment failed for ${base.request_id}`);\n\n// ---- Step 4: routing table ----\nconst ROUTES = {\n  'Bug Report': 'Engineering',\n  'Incident/Outage': 'Engineering On-Call',\n  'Feature Request': 'Product',\n  'Billing Issue': 'Billing',\n  'Technical Question': 'Technical Support',\n};\nconst FALLBACK_QUEUE = 'General Triage';            // unknown category\nconst ESCALATION_QUEUE = 'Human Review (Escalation)';\nconst CONFIDENCE_THRESHOLD = 0.70;\nconst BILLING_ESCALATION_USD = 500;\n\nconst standardQueue = ROUTES[cls.category] || FALLBACK_QUEUE;\n\n// ---- Step 6: escalation rules ----\nconst reasons = [];\nconst text = base.message.toLowerCase();\n\nif (cls.confidence < CONFIDENCE_THRESHOLD)\n  reasons.push(`Low confidence (${cls.confidence.toFixed(2)} < ${CONFIDENCE_THRESHOLD})`);\n\nif (cls.category === 'Incident/Outage')\n  reasons.push('Classified as Incident/Outage');\n\nconst OUTAGE_PATTERNS = [/\\boutage\\b/, /\\bdown for (all|everyone)\\b/, /\\ball users\\b/, /\\bmultiple users\\b/, /\\b(is|went) down\\b/, /\\bnot loading for (anyone|everyone)\\b/];\nconst hit = OUTAGE_PATTERNS.find(p => p.test(text));\nif (hit) reasons.push(`Outage keyword matched: \"${text.match(hit)[0]}\"`);\n\nif (['multiple_users', 'all_users'].includes(enr.affected_scope))\n  reasons.push(`Wide impact: ${enr.affected_scope}`);\n\nconst disputed = Number(enr.billing_disputed_amount_usd);\nif (cls.category === 'Billing Issue' && disputed > BILLING_ESCALATION_USD)\n  reasons.push(`Billing error > $${BILLING_ESCALATION_USD} ($${disputed})`);\n\nconst SECURITY_PATTERNS = [/\\bbreach\\b/, /\\bunauthori[sz]ed access\\b/, /\\bdata leak\\b/, /\\bhacked\\b/, /\\bcompromised\\b/];\nif (SECURITY_PATTERNS.some(p => p.test(text)))\n  reasons.push('Possible security incident');\n\nconst escalated = reasons.length > 0;\n\n// ---- Step 5: final structured record ----\nreturn {\n  json: {\n    request_id: base.request_id,\n    source: base.source,\n    sender: base.sender ?? null,\n    received_at: base.received_at,\n    raw_message: base.message,\n    classification: {\n      category: cls.category,\n      priority: cls.priority,\n      confidence: cls.confidence,\n      reasoning: cls.reasoning,\n    },\n    enrichment: {\n      core_issue: enr.core_issue,\n      identifiers: enr.identifiers,\n      urgency_signal: enr.urgency_signal,\n      urgency_reason: enr.urgency_reason,\n      affected_scope: enr.affected_scope,\n      billing_disputed_amount_usd: enr.billing_disputed_amount_usd ?? null,\n    },\n    routing: {\n      standard_queue: standardQueue,\n      destination_queue: escalated ? ESCALATION_QUEUE : standardQueue,\n      escalated,\n      escalation_reasons: [...new Set(reasons)],\n    },\n    summary: enr.summary,\n    model: 'claude-sonnet-5-5',\n    processed_at: new Date().toISOString(),\n  },\n};\n"
       },
-      "id": "167a8296-09bd-4285-9345-5f1d1683d3d9",
+      "id": "a6715543-78c3-4447-b136-ae5e8f243aa1",
       "name": "Route & Escalate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -241,7 +241,7 @@
           "format": true
         }
       },
-      "id": "1dafb3ac-61e8-4fd8-bb79-1a75ef512d26",
+      "id": "28ccc0f0-48eb-4a7f-8157-fd98d3e9aab7",
       "name": "Convert to JSON File",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
@@ -257,13 +257,13 @@
         "respondWith": "allIncomingItems",
         "options": {}
       },
-      "id": "625d78a4-408a-487f-a44b-dfa079d7166b",
+      "id": "959a1808-c0b4-4711-8079-813ce5915d23",
       "name": "Respond to Webhook",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
         1880,
-        960
+        -320
       ],
       "onError": "continueRegularOutput"
     },
@@ -272,7 +272,7 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// Flatten one triage record into a single spreadsheet row.\n// Column names become the sheet headers (written automatically on the first run).\nconst r = $json;\nconst c = r.classification || {}, e = r.enrichment || {}, rt = r.routing || {};\nconst ids = e.identifiers || {};\nconst list = (a) => (Array.isArray(a) && a.length ? a.join(', ') : '');\n\nreturn {\n  json: {\n    'Request ID': r.request_id,\n    'Received At': r.received_at,\n    'Source': r.source,\n    'Sender': r.sender || '',\n    'Message': r.raw_message,\n    'Category': c.category,\n    'Priority': c.priority,\n    'Confidence': Math.round((c.confidence ?? 0) * 100) / 100,\n    'Core Issue': e.core_issue,\n    'Account IDs': list(ids.account_ids),\n    'Invoice Numbers': list(ids.invoice_numbers),\n    'Error Codes': list(ids.error_codes),\n    'Other Identifiers': list(ids.other),\n    'Urgency': e.urgency_signal,\n    'Urgency Reason': e.urgency_reason,\n    'Affected Scope': e.affected_scope,\n    'Billing Disputed (USD)': e.billing_disputed_amount_usd ?? '',\n    'Destination Queue': rt.destination_queue,\n    'Standard Queue': rt.standard_queue,\n    'Escalated': rt.escalated ? 'Yes' : 'No',\n    'Escalation Reasons': list(rt.escalation_reasons),\n    'Summary': r.summary,\n    'Processed At': r.processed_at,\n  },\n};\n"
       },
-      "id": "cf518c6d-7017-4f08-bd29-92b5296a7167",
+      "id": "a1bb87fb-32a1-4dc3-8ed4-50de0ca4464f",
       "name": "Flatten for Sheets",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -303,7 +303,7 @@
         },
         "options": {}
       },
-      "id": "58bae541-77b7-4e1f-af29-91193ae24d78",
+      "id": "7a15780c-d7b3-4c47-ab6d-90e2e7483d52",
       "name": "Sheets: All Requests",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -325,7 +325,7 @@
           },
           "conditions": [
             {
-              "id": "2d91facc-9e93-49ac-8283-7b3d9c9eef00",
+              "id": "da1d9e15-b4c5-4027-9dac-722d70c53e2d",
               "leftValue": "={{ $json.Escalated }}",
               "rightValue": "Yes",
               "operator": {
@@ -338,7 +338,7 @@
         },
         "options": {}
       },
-      "id": "3c89ff87-1ccd-4974-96a9-ed1dd7afb204",
+      "id": "e67fac29-37f7-4b4d-b464-e4de86a00a55",
       "name": "Escalated?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -369,7 +369,7 @@
         },
         "options": {}
       },
-      "id": "8deeefe2-6dfa-419d-9d2f-3dc3adb9614c",
+      "id": "8d7748e3-85d6-4cc3-9b9a-5757ed494778",
       "name": "Sheets: Escalations",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -394,7 +394,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "e4dd028e-9295-4032-8aaa-c6784f441d24",
+                    "id": "3ce386d3-93e3-4095-9d04-6ed4e20cbc5a",
                     "leftValue": "={{ $json.routing.destination_queue }}",
                     "rightValue": "Human Review (Escalation)",
                     "operator": {
@@ -418,7 +418,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "107b1660-7314-49bb-9eb6-81287b810b25",
+                    "id": "243dc257-a27f-4201-aa04-3940ad2f16db",
                     "leftValue": "={{ $json.routing.destination_queue }}",
                     "rightValue": "Engineering On-Call",
                     "operator": {
@@ -442,7 +442,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "0a94cef3-652e-4b91-941d-cf839bd9994c",
+                    "id": "b0bcc4c0-238f-4bf1-b7a1-692aace629c7",
                     "leftValue": "={{ $json.routing.destination_queue }}",
                     "rightValue": "Engineering",
                     "operator": {
@@ -466,7 +466,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "1700e15d-a42c-4629-a34d-27e6d61d9675",
+                    "id": "e0182ae8-e608-4b12-9722-b693a616c525",
                     "leftValue": "={{ $json.routing.destination_queue }}",
                     "rightValue": "Billing",
                     "operator": {
@@ -490,7 +490,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "bbc86a47-bdf4-4e97-89b8-17fa2c4d1527",
+                    "id": "5aa618a0-8202-418f-8c2e-4023da1b8420",
                     "leftValue": "={{ $json.routing.destination_queue }}",
                     "rightValue": "Product",
                     "operator": {
@@ -514,7 +514,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "a32f7ef5-157f-4e5c-9d45-c638581ecdfe",
+                    "id": "a9ce89e6-1d9a-47c6-940f-6a8b280d99ca",
                     "leftValue": "={{ $json.routing.destination_queue }}",
                     "rightValue": "Technical Support",
                     "operator": {
@@ -535,7 +535,7 @@
           "renameFallbackOutput": "General Triage"
         }
       },
-      "id": "42ec4ba5-0301-494c-b743-c1f77175e755",
+      "id": "2bf0a1ca-f98d-4daf-97c5-29f1d6a5f37c",
       "name": "Route by Queue",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -575,7 +575,7 @@
         "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "152cb007-e807-4c93-b870-4adc1aa7254d",
+      "id": "d3166e52-af00-4483-ba90-d4bd06c2d1e5",
       "name": "Queue: Human Review (Escalation)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -617,7 +617,7 @@
         "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "0730ebd3-4a33-41e9-8ae2-a242a71b6ee4",
+      "id": "dc89a2fc-dad3-470d-9510-d131cc5fafb9",
       "name": "Queue: Engineering On-Call",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -659,7 +659,7 @@
         "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "32419eb8-6dd1-4c08-9e06-3e91730f5e8f",
+      "id": "d9ac93a3-35af-456a-9471-a93f366e79b9",
       "name": "Queue: Engineering",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -701,7 +701,7 @@
         "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "2fb68092-fe05-47c5-ab21-4b363474f798",
+      "id": "83e0b29d-6774-461b-869e-ee5f5a664701",
       "name": "Queue: Billing",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -743,7 +743,7 @@
         "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "30359e13-a308-44ba-b45e-e3c06ba8f29c",
+      "id": "de1c8c51-d715-498d-973d-51519178a003",
       "name": "Queue: Product",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -785,7 +785,7 @@
         "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "1f2b4afa-6ebe-43e1-831e-f17f2f6206fc",
+      "id": "da06de36-e1fd-472e-8ce7-dd88316dd973",
       "name": "Queue: Technical Support",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -827,7 +827,7 @@
         "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "222f7832-2143-44d0-a986-8088f39ca723",
+      "id": "04850380-e1a1-4441-a02f-aeb12be93c06",
       "name": "Queue: General Triage",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
