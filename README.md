@@ -87,7 +87,7 @@ Open `portal/index.html` in a browser (or serve the folder with `npx serve porta
    - `ANTHROPIC_API_KEY`: needed only for the chat.
    - `N8N_WEBHOOK_URL`: defaults to `https://rachadlakis.app.n8n.cloud/webhook/arcvault-intake` (workflow must be active). Use `/webhook-test/` instead right after clicking "Listen for test event".
    You can also change the webhook URL later in the portal's **Settings**.
-2. Type a request or pick a sample, then click **Send request**.
+2. Enter a valid work email (required; checked in the portal and again in n8n), type a request or pick a sample, then click **Send request**. Besides the 5 assessment samples there are 6 edge cases: a compromised account (security), a $4,800 refund (billing over $500), a vague message (low confidence), a bug plus a feature request in one message, a prompt-injection attempt, and a simple how-to question.
 3. The portal shows which queue picked it up, why, the extracted details, and the full JSON record.
 4. Click **How does this work?** (bottom right) to ask the support guide.
 
