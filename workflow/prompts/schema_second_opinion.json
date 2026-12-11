@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "reasoning": {
+      "type": "string",
+      "description": "Compare the two most likely categories and explain the choice in 2-3 sentences."
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Bug Report",
+        "Feature Request",
+        "Billing Issue",
+        "Technical Question",
+        "Incident/Outage"
+      ]
+    },
+    "alternative_category": {
+      "type": "string",
+      "enum": [
+        "Bug Report",
+        "Feature Request",
+        "Billing Issue",
+        "Technical Question",
+        "Incident/Outage"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "Low",
+        "Medium",
+        "High"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": [
+    "reasoning",
+    "category",
+    "alternative_category",
+    "priority",
+    "confidence"
+  ]
+}
