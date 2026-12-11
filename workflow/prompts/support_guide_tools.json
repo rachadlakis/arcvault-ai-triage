@@ -1,0 +1,93 @@
+[
+  {
+    "name": "lookup_request",
+    "description": "Find one request the customer sent from this browser, by its request ID (for example PORTAL-MXIWVGKZ). Returns its category, priority, queue, escalation status and summary.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "description": "The request ID"
+        }
+      },
+      "required": [
+        "request_id"
+      ]
+    }
+  },
+  {
+    "name": "submit_request",
+    "description": "Prepare a real support request for the customer and show them a confirmation card. Nothing is sent until the customer clicks Send on the card.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "The customer's email address for replies"
+        },
+        "name": {
+          "type": "string",
+          "description": "The customer's name, if they gave it"
+        },
+        "message": {
+          "type": "string",
+          "description": "The problem or request, in the customer's own words"
+        },
+        "account": {
+          "type": "string",
+          "description": "Account or workspace ID, if they gave one"
+        }
+      },
+      "required": [
+        "email",
+        "message"
+      ]
+    }
+  },
+  {
+    "name": "preview_routing",
+    "description": "Show exactly which queue a hypothetical request would go to, and whether it would go to human review, using the real routing and escalation rules.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "Bug Report",
+            "Feature Request",
+            "Billing Issue",
+            "Technical Question",
+            "Incident/Outage"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "message": {
+          "type": "string",
+          "description": "The request text, as the customer would write it"
+        },
+        "billing_error_usd": {
+          "type": "number",
+          "description": "Size of the billing error in dollars, if any"
+        },
+        "affected_scope": {
+          "type": "string",
+          "enum": [
+            "single_user",
+            "multiple_users",
+            "all_users",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "category",
+        "confidence",
+        "message"
+      ]
+    }
+  }
+]
