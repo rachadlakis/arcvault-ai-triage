@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "properties": {
+    "reasoning": {
+      "type": "string",
+      "description": "One or two sentences: why this category and priority."
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Bug Report",
+        "Feature Request",
+        "Billing Issue",
+        "Technical Question",
+        "Incident/Outage"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "Low",
+        "Medium",
+        "High"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": [
+    "reasoning",
+    "category",
+    "priority",
+    "confidence"
+  ]
+}

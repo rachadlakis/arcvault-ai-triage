@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArcVault Support</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mist: #E9EDF1;
+    --panel: #F7F9FA;
+    --ink: #1C2735;
+    --steel: #556373;
+    --rule: #CBD3DB;
+    --brass: #B0832A;
+    --brass-ink: #7A5710;
+    --brass-wash: #F3E7CB;
+    --alert: #B23A2A;
+    --alert-wash: #F6DDD8;
+    --ok: #2E6E5E;
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--mist);
+    color: var(--ink);
+    font: 400 16px/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; border-radius: 4px; }
+
+  /* ---------- Header ---------- */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px clamp(20px, 4vw, 48px);
+    border-bottom: 1px solid var(--rule);
+    background: var(--panel);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+  .brand svg { width: 34px; height: 34px; }
+  .brand b { font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
+  .brand span { color: var(--steel); font-weight: 400; font-size: 19px; }
+  .ghost {
+    background: none; border: 1px solid var(--rule); border-radius: 8px;
+    padding: 8px 14px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center;
+    font-size: 14px; color: var(--steel); white-space: nowrap;
+  }
+  @media (max-width: 440px) { .brand span { display: none; } }
+  .ghost:hover { border-color: var(--steel); color: var(--ink); }
+  .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rule); }
+  .conn-dot.set { background: var(--ok); }
+
+  /* ---------- Layout ---------- */
+  main {
+    display: grid;
+    grid-template-columns: minmax(320px, 440px) 1fr;
+    gap: clamp(24px, 3vw, 48px);
+    padding: clamp(24px, 4vw, 48px);
+    max-width: 1320px; margin: 0 auto;
+  }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+
+  h1 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 10px; }
+  h2 { font-size: 20px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lede { color: var(--steel); margin: 0 0 28px; max-width: 38ch; }
+  .muted { color: var(--steel); font-size: 14px; }
+
+  /* ---------- Form ---------- */
+  form { display: grid; gap: 18px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+  label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+  label small { font-weight: 400; color: var(--steel); }
+  input, textarea {
+    width: 100%; padding: 11px 13px; border: 1px solid var(--rule); border-radius: 8px;
+    background: #fff; font-size: 15px;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--brass-wash); }
+  textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+  .samples { display: flex; flex-wrap: wrap; gap: 8px; }
+  .samples p { width: 100%; margin: 0; font-size: 14px; color: var(--steel); }
+  .chip {
+    border: 1px dashed var(--steel); background: transparent; border-radius: 999px;
+    padding: 5px 12px; font-size: 13px; cursor: pointer; color: var(--ink);
+  }
+  .chip:hover { border-style: solid; background: #fff; }
+  .send {
+    justify-self: start; border: 0; border-radius: 8px; cursor: pointer;
+    background: var(--ink); color: #fff; padding: 13px 22px; font-weight: 600; font-size: 15px;
+  }
+  .send:hover { background: #2B3A4E; }
+  .send:disabled { opacity: .55; cursor: progress; }
+  .form-error { color: var(--alert); font-size: 14px; margin: 0; }
+  .form-error:empty { display: none; }
+
+  /* ---------- Routing board ---------- */
+  .board {
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 14px;
+    padding: clamp(20px, 3vw, 32px);
+  }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+
+  .track { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0; margin: 0 0 26px; counter-reset: step; }
+  .track li {
+    counter-increment: step; position: relative; padding-top: 14px; font-size: 13px; color: var(--steel);
+    border-top: 3px solid var(--rule); transition: border-color .3s, color .3s;
+  }
+  .track li::before { content: counter(step) "  "; font-family: var(--mono); font-size: 12px; }
+  .track li.active { border-top-color: var(--brass); color: var(--ink); }
+  .track li.active::after {
+    content: ""; position: absolute; top: -3px; left: 0; height: 3px; width: 40%;
+    background: linear-gradient(90deg, transparent, #fff, transparent);
+    animation: sweep 1.1s linear infinite;
+  }
+  .track li.done { border-top-color: var(--ink); color: var(--ink); }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+  /* Safe-deposit wall: one box per queue */
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .box {
+    position: relative; aspect-ratio: 16 / 9; border-radius: 6px; padding: 12px 14px;
+    background: linear-gradient(160deg, #D9E0E7, #C3CCD6);
+    border: 1px solid #AEB9C5;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 0 rgba(28,39,53,.08);
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: background .5s, border-color .5s, transform .5s;
+  }
+  .box .name { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+  .box .team { font-size: 12px; color: var(--steel); }
+  .keyhole {
+    position: absolute; right: 12px; bottom: 12px; width: 14px; height: 20px;
+  }
+  .keyhole::before { content: ""; position: absolute; top: 0; left: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); opacity: .55; }
+  .keyhole::after { content: ""; position: absolute; top: 9px; left: 5px; width: 4px; height: 10px; background: var(--ink); opacity: .55; border-radius: 0 0 2px 2px; }
+  .box.dim { opacity: .45; }
+  .box.open {
+    background: linear-gradient(160deg, #F6E9C9, #E2C47F); border-color: var(--brass);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px -12px rgba(122,87,16,.6), inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .box.open.escalate {
+    background: linear-gradient(160deg, #F8E1DC, #E9AFA4); border-color: var(--alert);
+    box-shadow: 0 10px 24px -12px rgba(178,58,42,.6), inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .box.open .keyhole { transform: rotate(90deg); transition: transform .6s .2s; }
+  .box.suggested { outline: 2px dashed var(--steel); outline-offset: 2px; }
+
+  /* Result */
+  .result { margin-top: 26px; border-top: 1px solid var(--rule); padding-top: 22px; }
+  .empty { color: var(--steel); margin: 0; }
+  .verdict { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .tag { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; background: #fff; border: 1px solid var(--rule); }
+  .tag.high { background: var(--alert-wash); border-color: #E3B3AB; color: #7E2518; }
+  .tag.medium { background: var(--brass-wash); border-color: #E2CB95; color: var(--brass-ink); }
+  .tag.esc { background: var(--alert); color: #fff; border-color: var(--alert); }
+  .summary { font-size: 17px; line-height: 1.6; margin: 0 0 20px; max-width: 70ch; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; font-size: 14.5px; }
+  dt { color: var(--steel); }
+  dd { margin: 0; }
+  .meter { display: flex; align-items: center; gap: 10px; }
+  .meter-bar { flex: 0 1 180px; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; position: relative; }
+  .meter-bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 3px; }
+  .meter-bar::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 70%; width: 1px; background: var(--alert); }
+  .ids { display: flex; flex-wrap: wrap; gap: 6px; }
+  .id { font-family: var(--mono); font-size: 12.5px; background: #fff; border: 1px solid var(--rule); border-radius: 4px; padding: 2px 7px; }
+  .reasons { margin: 0; padding-left: 18px; color: #7E2518; }
+  details { margin-top: 20px; }
+  summary { cursor: pointer; font-size: 14px; color: var(--steel); }
+  pre { font-family: var(--mono); font-size: 12px; background: var(--ink); color: #DCE3EA; padding: 16px; border-radius: 8px; overflow: auto; max-height: 360px; }
+  .error-box { background: var(--alert-wash); border: 1px solid #E3B3AB; border-radius: 8px; padding: 14px 16px; color: #6E2014; font-size: 14.5px; }
+
+  /* History */
+  .history { grid-column: 1 / -1; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 500; color: var(--steel); background: #EEF2F5; }
+  tr:last-child td { border-bottom: 0; }
+  td.msg { max-width: 420px; color: var(--steel); }
+  .table-wrap { overflow-x: auto; }
+
+  /* Settings dialog */
+  dialog { border: 1px solid var(--rule); border-radius: 14px; padding: 28px; max-width: 520px; width: calc(100% - 32px); background: var(--panel); color: var(--ink); }
+  dialog::backdrop { background: rgba(28,39,53,.45); }
+  dialog p { color: var(--steel); font-size: 14.5px; }
+  dialog code { font-family: var(--mono); font-size: 13px; background: #fff; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--rule); }
+  .dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="ArcVault Support home">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="none" stroke="#1C2735" stroke-width="2.5"/>
+      <circle cx="20" cy="20" r="11" fill="none" stroke="#B0832A" stroke-width="2.5"/>
+      <g stroke="#1C2735" stroke-width="2" stroke-linecap="round">
+        <line x1="20" y1="2" x2="20" y2="6"/><line x1="20" y1="34" x2="20" y2="38"/>
+        <line x1="2" y1="20" x2="6" y2="20"/><line x1="34" y1="20" x2="38" y2="20"/>
+      </g>
+      <line x1="20" y1="20" x2="26" y2="14" stroke="#1C2735" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <b>ArcVault</b><span>Support</span>
+  </a>
+  <button class="ghost" id="openSettings" type="button">
+    <span class="conn-dot" id="connDot" aria-hidden="true"></span>
+    <span id="connLabel">Connect workflow</span>
+  </button>
+</header>
+
+<main>
+  <section aria-labelledby="formTitle">
+    <h1 id="formTitle">How can we help?</h1>
+    <p class="lede">Describe what's going on. Your request is sorted and sent to the right team in a few seconds.</p>
+
+    <form id="ticketForm" novalidate>
+      <div class="row">
+        <label>Your name
+          <input name="name" autocomplete="name" placeholder="Jordan Smith">
+        </label>
+        <label>Work email
+          <input name="email" type="email" autocomplete="email" placeholder="jordan@company.com">
+        </label>
+      </div>
+      <label><span>Account or workspace <small>(optional)</small></span>
+        <input name="account" placeholder="arcvault.io/user/jsmith">
+      </label>
+      <label>What's happening?
+        <textarea name="message" id="message" required placeholder="Include error messages, invoice numbers, or when it started."></textarea>
+      </label>
+      <div class="samples" role="group" aria-label="Sample requests">
+        <p>Or try a sample request:</p>
+        <button type="button" class="chip" data-sample="0">Login error 403</button>
+        <button type="button" class="chip" data-sample="1">Bulk export idea</button>
+        <button type="button" class="chip" data-sample="2">Invoice mismatch</button>
+        <button type="button" class="chip" data-sample="3">Okta SSO question</button>
+        <button type="button" class="chip" data-sample="4">Dashboard down</button>
+      </div>
+      <p class="form-error" id="formError" role="alert"></p>
+      <button class="send" id="sendBtn" type="submit">Send request</button>
+    </form>
+  </section>
+
+  <section class="board" aria-labelledby="boardTitle" aria-live="polite">
+    <div class="board-head">
+      <div>
+        <h2 id="boardTitle">Where your request goes</h2>
+        <span class="muted" id="boardSub">Each box is a team queue.</span>
+      </div>
+      <span class="muted" id="reqId"></span>
+    </div>
+
+    <ol class="track" id="track">
+      <li data-step="received">Received</li>
+      <li data-step="classified">Classified</li>
+      <li data-step="enriched">Details extracted</li>
+      <li data-step="routed">Routed</li>
+    </ol>
+
+    <div class="wall" id="wall"></div>
+
+    <div class="result" id="result">
+      <p class="empty">Send a request to see which team picks it up and why.</p>
+    </div>
+  </section>
+
+  <section class="history" aria-labelledby="histTitle">
+    <h2 id="histTitle" style="margin-bottom:12px">Requests this session</h2>
+    <div class="table-wrap" id="historyWrap">
+      <p class="muted">Nothing sent yet.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <form method="dialog" id="settingsForm">
+    <h2 id="settingsTitle">Connect your n8n workflow</h2>
+    <p>Paste the webhook URL from the <b>Webhook Trigger</b> node. Use the production URL (<code>/webhook/arcvault-intake</code>) with the workflow active, or the test URL (<code>/webhook-test/arcvault-intake</code>) after clicking "Listen for test event".</p>
+    <label>Webhook URL
+      <input id="webhookInput" type="url" placeholder="http://localhost:5678/webhook/arcvault-intake">
+    </label>
+    <div class="dialog-actions">
+      <button class="ghost" value="cancel" type="submit">Cancel</button>
+      <button class="send" id="saveSettings" value="save" type="submit">Save URL</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const QUEUES = [
+    { name: 'Engineering', team: 'Bugs and errors' },
+    { name: 'Engineering On-Call', team: 'Live incidents' },
+    { name: 'Billing', team: 'Invoices and charges' },
+    { name: 'Product', team: 'Feature ideas' },
+    { name: 'Technical Support', team: 'Setup and how-to' },
+    { name: 'General Triage', team: 'Anything unclear' },
+    { name: 'Human Review (Escalation)', team: 'Checked by a person first', escalation: true },
+  ];
+  const SAMPLES = [
+    { account: 'arcvault.io/user/jsmith', message: "Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday." },
+    { account: '', message: "We'd love to see a bulk export feature for our audit logs. We're a compliance-heavy org and this would save us hours every month." },
+    { account: '', message: "Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month. Can someone look into this?" },
+    { account: '', message: "I'm not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We're evaluating switching our auth provider." },
+    { account: '', message: "Your dashboard stopped loading for us around 2pm EST. Checked our end — it's definitely on yours. Multiple users affected." },
+  ];
+  const STORE_KEY = 'arcvault.webhookUrl';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---- settings (localStorage may be unavailable; fall back to memory) ----
+  let webhookUrl = '';
+  try { webhookUrl = localStorage.getItem(STORE_KEY) || ''; } catch {}
+  const params = new URLSearchParams(location.search);
+  if (params.get('webhook')) webhookUrl = params.get('webhook');
+  function refreshConn() {
+    $('connDot').classList.toggle('set', !!webhookUrl);
+    $('connLabel').textContent = webhookUrl ? 'Workflow connected' : 'Connect workflow';
+  }
+  refreshConn();
+  $('openSettings').addEventListener('click', () => { $('webhookInput').value = webhookUrl; $('settings').showModal(); });
+  $('settings').addEventListener('close', () => {
+    if ($('settings').returnValue !== 'save') return;
+    webhookUrl = $('webhookInput').value.trim();
+    try { localStorage.setItem(STORE_KEY, webhookUrl); } catch {}
+    refreshConn();
+  });
+
+  // ---- wall of queue boxes ----
+  function drawWall() {
+    $('wall').innerHTML = QUEUES.map(q => `
+      <div class="box" data-queue="${esc(q.name)}">
+        <div><div class="name">${esc(q.name.replace(' (Escalation)', ''))}</div><div class="team">${esc(q.team)}</div></div>
+        <span class="keyhole" aria-hidden="true"></span>
+      </div>`).join('');
+  }
+  drawWall();
+
+  // ---- samples ----
+  document.querySelectorAll('[data-sample]').forEach(btn => btn.addEventListener('click', () => {
+    const s = SAMPLES[+btn.dataset.sample];
+    $('message').value = s.message;
+    document.querySelector('[name=account]').value = s.account;
+    $('message').focus();
+  }));
+
+  // ---- track animation ----
+  const steps = [...$('track').children];
+  let timers = [];
+  function setStep(i, state) { steps.forEach((li, k) => { li.classList.remove('active', 'done'); if (k < i) li.classList.add('done'); if (k === i && state === 'active') li.classList.add('active'); if (k <= i && state === 'done') li.classList.add('done'); }); }
+  function startTrack() {
+    timers.forEach(clearTimeout);
+    setStep(0, 'done'); setStep(1, 'active');
+    timers = [setTimeout(() => setStep(2, 'active'), 3500), setTimeout(() => setStep(3, 'active'), 7000)];
+  }
+  function stopTrack(ok) { timers.forEach(clearTimeout); if (ok) setStep(3, 'done'); else steps.forEach(li => li.classList.remove('active')); }
+
+  // ---- submit ----
+  const history = [];
+  $('ticketForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const message = String(f.get('message') || '').trim();
+    $('formError').textContent = '';
+    if (!message) { $('formError').textContent = 'Describe the issue before sending.'; $('message').focus(); return; }
+    if (!webhookUrl) { $('formError').textContent = 'Connect your n8n workflow first (top right).'; $('openSettings').focus(); return; }
+
+    const account = String(f.get('account') || '').trim();
+    const payload = {
+      request_id: 'PORTAL-' + Date.now().toString(36).toUpperCase(),
+      source: 'Support Portal',
+      name: String(f.get('name') || '').trim(),
+      email: String(f.get('email') || '').trim(),
+      message: account && !message.includes(account) ? `${message}\n\nAccount: ${account}` : message,
+    };
+
+    $('sendBtn').disabled = true; $('sendBtn').textContent = 'Sending…';
+    $('reqId').textContent = payload.request_id;
+    drawWall();
+    $('result').innerHTML = '<p class="empty">Reading your request…</p>';
+    startTrack();
+
+    try {
+      // text/plain keeps this a "simple" request, so the browser skips the CORS preflight.
+      const res = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload) });
+      if (!res.ok) throw new Error(`The workflow answered with HTTP ${res.status}.`);
+      let data = await res.json();
+      if (Array.isArray(data)) data = data[0];
+      if (data && data.json) data = data.json;
+      if (!data || !data.routing) throw new Error('The workflow replied, but without a routing result. Check that "Respond to Webhook" is connected.');
+      stopTrack(true);
+      showResult(data);
+      history.unshift(data); drawHistory();
+    } catch (err) {
+      stopTrack(false);
+      const hint = err instanceof TypeError
+        ? `Couldn't reach ${esc(webhookUrl)}. Check that n8n is running, the workflow is active (or listening for a test event), and the URL is right.`
+        : esc(err.message);
+      $('result').innerHTML = `<div class="error-box">${hint}</div>`;
+    } finally {
+      $('sendBtn').disabled = false; $('sendBtn').textContent = 'Send request';
+    }
+  });
+
+  function showResult(r) {
+    const c = r.classification || {}, en = r.enrichment || {}, rt = r.routing || {};
+    document.querySelectorAll('.box').forEach(b => {
+      const q = b.dataset.queue;
+      b.classList.toggle('open', q === rt.destination_queue);
+      b.classList.toggle('escalate', q === rt.destination_queue && rt.escalated);
+      b.classList.toggle('suggested', rt.escalated && q === rt.standard_queue);
+      b.classList.toggle('dim', q !== rt.destination_queue && !(rt.escalated && q === rt.standard_queue));
+    });
+    $('boardSub').textContent = rt.escalated
+      ? `Held for human review. It would normally go to ${rt.standard_queue} (dashed box).`
+      : `Sent to ${rt.destination_queue}.`;
+
+    const ids = en.identifiers || {};
+    const idList = [...(ids.account_ids || []), ...(ids.invoice_numbers || []).map(n => '#' + String(n).replace(/^#/, '')), ...(ids.error_codes || []), ...(ids.other || [])];
+    const conf = Math.round((c.confidence ?? 0) * 100);
+    const pClass = (c.priority || '').toLowerCase();
+
+    $('result').innerHTML = `
+      <div class="verdict">
+        <span class="tag">${esc(c.category)}</span>
+        <span class="tag ${pClass}">${esc(c.priority)} priority</span>
+        ${rt.escalated ? '<span class="tag esc">Needs human review</span>' : ''}
+      </div>
+      <p class="summary">${esc(r.summary)}</p>
+      <dl>
+        <dt>Core issue</dt><dd>${esc(en.core_issue)}</dd>
+        <dt>Confidence</dt><dd class="meter"><span class="meter-bar" title="Red line marks the 70% review threshold"><i style="width:${conf}%"></i></span><span>${conf}%</span></dd>
+        <dt>Urgency</dt><dd>${esc(en.urgency_signal)}${en.urgency_reason ? ' — ' + esc(en.urgency_reason) : ''}</dd>
+        <dt>Details found</dt><dd>${idList.length ? `<span class="ids">${idList.map(i => `<span class="id">${esc(i)}</span>`).join('')}</span>` : '<span class="muted">None</span>'}</dd>
+        ${rt.escalated ? `<dt>Why review</dt><dd><ul class="reasons">${(rt.escalation_reasons || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd>` : ''}
+        <dt>Why this category</dt><dd>${esc(c.reasoning)}</dd>
+      </dl>
+      <details><summary>Show the full record</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
+  }
+
+  function drawHistory() {
+    $('historyWrap').innerHTML = `<table>
+      <thead><tr><th>Request</th><th>Message</th><th>Category</th><th>Priority</th><th>Confidence</th><th>Queue</th></tr></thead>
+      <tbody>${history.map(r => `<tr>
+        <td>${esc(r.request_id)}</td>
+        <td class="msg">${esc((r.raw_message || '').slice(0, 110))}${(r.raw_message || '').length > 110 ? '…' : ''}</td>
+        <td>${esc(r.classification?.category)}</td>
+        <td>${esc(r.classification?.priority)}</td>
+        <td>${Math.round((r.classification?.confidence ?? 0) * 100)}%</td>
+        <td>${r.routing?.escalated ? '<span class="tag esc">Human Review</span>' : esc(r.routing?.destination_queue)}</td>
+      </tr>`).join('')}</tbody></table>`;
+  }
+})();
+</script>
+</body>
+</html>

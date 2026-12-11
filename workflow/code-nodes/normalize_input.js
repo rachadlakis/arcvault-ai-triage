@@ -1,0 +1,39 @@
+// STEP 1 — INGESTION: one clean record, whatever started the workflow.
+//  - Webhook: { body: { request_id?, source, message } }
+//  - Form:    { Source, Message, submittedAt }
+//  - Manual:  { request_id, source, message } from "Load Sample Messages"
+//  - Gmail:   { id, subject, text, from: { value: [{ address }] } }  (Simplify = off)
+
+// Set your Webhook.site URL ONCE here. Every queue node posts to it with ?queue=<name>.
+const QUEUE_WEBHOOK_URL = 'https://webhook.site/REPLACE-WITH-YOUR-ID';
+
+let raw = $json.body ?? $json;
+// The web portal sends JSON as text/plain (avoids a CORS preflight), so parse it here.
+if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = { message: raw }; } }
+const isEmail = Boolean(raw.messageId || raw.threadId || raw.from?.value);
+
+let source, message, sender = null;
+if (isEmail) {
+  source = 'Email';
+  sender = raw.from?.value?.[0]?.address ?? raw.from?.text ?? raw.From ?? null;
+  const subject = (raw.subject ?? raw.Subject ?? '').replace(/^\s*\[ArcVault\]\s*/i, '');
+  const body = String(raw.text ?? raw.snippet ?? '').trim();
+  message = (subject ? `Subject: ${subject}\n\n` : '') + body;
+} else {
+  source = raw.source ?? raw.Source ?? ($json.formMode ? 'Web Form' : 'Unknown');
+  sender = raw.email ?? null;
+  message = String(raw.message ?? raw.Message ?? raw.text ?? '');
+}
+message = message.trim().slice(0, 4000); // cap very long emails (cost + prompt safety)
+if (!message) throw new Error('Inbound request has no message text');
+
+return {
+  json: {
+    request_id: raw.request_id || (isEmail ? `EMAIL-${raw.id}` : `REQ-${Date.now()}`),
+    source,
+    sender,
+    message,
+    received_at: new Date().toISOString(),
+    queue_webhook_url: QUEUE_WEBHOOK_URL,
+  },
+};

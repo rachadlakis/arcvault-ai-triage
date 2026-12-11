@@ -1,0 +1,81 @@
+{
+  "type": "object",
+  "properties": {
+    "core_issue": {
+      "type": "string"
+    },
+    "identifiers": {
+      "type": "object",
+      "properties": {
+        "account_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "invoice_numbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "error_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "other": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "account_ids",
+        "invoice_numbers",
+        "error_codes",
+        "other"
+      ]
+    },
+    "urgency_signal": {
+      "type": "string",
+      "enum": [
+        "Low",
+        "Medium",
+        "High"
+      ]
+    },
+    "urgency_reason": {
+      "type": "string"
+    },
+    "affected_scope": {
+      "type": "string",
+      "enum": [
+        "single_user",
+        "multiple_users",
+        "all_users",
+        "unknown"
+      ]
+    },
+    "billing_disputed_amount_usd": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "core_issue",
+    "identifiers",
+    "urgency_signal",
+    "urgency_reason",
+    "affected_scope",
+    "billing_disputed_amount_usd",
+    "summary"
+  ]
+}
