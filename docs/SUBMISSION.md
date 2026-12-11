@@ -14,20 +14,23 @@ Send to your recruiting contact at Valsoft, subject **AI Engineer Assessment —
 
 ## Final run (for 4.2)
 
-1. In n8n, check the credentials on both Claude Model nodes and both Sheets nodes.
-2. Clear the **All Requests** and **Escalations** tabs (keep row 1).
-3. In **Load Sample Messages**, set `const SET = 'assessment';` (5 samples), then click **Execute workflow**. Switch back to `'edge'` afterwards to test the 8 edge cases.
-4. Open the execution → **Convert to JSON File** → download `arcvault_triage_output.json`.
-5. Save it as `output/arcvault_triage_output.json` in this repo.
-6. Check every record: category, priority, confidence, identifiers, queue, escalation flag and summary are filled in; #5 (dashboard) is escalated; #3 (invoice, $260) is not.
+Each sample from the brief comes in through a different channel, so all three inputs are shown.
+
+1. In n8n, check the credentials (Claude x2, Sheets x2, Drive, Gmail), clear both Sheet tabs (keep row 1), and make the workflow **Active**.
+2. **Email:** send sample #1 (403 login error) to the connected Gmail with the subject `[ArcVault] Can't log in`. Wait up to 1 minute (Gmail is polled every minute).
+3. **Portal:** send sample #2 (Bulk export idea) and sample #3 (Invoice mismatch).
+4. **Manual:** with `SET = 'edge'` in Load Sample Messages, click **Execute workflow**: samples #4 and #5 plus 6 edge cases.
+5. Result: **11 rows** in All Requests (escalated ones also in Escalations) and **3 JSON files** in the Drive folder (one per run).
+6. For the submission, share the Google Sheet, and merge the 3 JSON files into `output/arcvault_triage_output.json`.
+7. Check every record: category, priority, confidence, identifiers, queue, escalation flag and summary are filled in; #5 (dashboard) is escalated; #3 (invoice, $260) is not.
 
 ## Demo video (about 4 minutes)
 
 1. **The problem (20s):** unstructured requests, sorted by hand, wrong queues.
 2. **The workflow (60s):** walk the n8n canvas left to right: triggers → Normalize → Classify → Enrich → Route & Escalate → Switch / Sheets / JSON / reply.
-3. **Manual run (40s):** run the 5 samples; show the Sheet filling in and Webhook.site receiving each queue.
-4. **Portal (60s):** send "Invoice mismatch" (goes to Billing), then "Dashboard down" (token stops at On-Call, then moves to Human Review). Point to the reasons and the confidence gauge.
-5. **Edge cases (30s):** "Prompt injection" (instruction ignored, still escalated) and "Vague message" (low confidence → human).
+3. **Email (40s):** show the email you sent (sample #1), then the new row in the Sheet and the request on Webhook.site.
+4. **Portal (60s):** send "Bulk export idea" (Product) and "Invoice mismatch" (Billing). Point to the confidence gauge, the details found and the summary.
+5. **Manual run (40s):** run samples #4, #5 and the 6 edge cases. In the Sheet, point to the dashboard outage, the compromised account, the $4,800 refund, the vague message and the prompt injection going to Human Review, each with its reason.
 6. **Chat (20s):** "Where would a $700 billing error go?", then send a sample from the chat.
 7. **Close (10s):** routing is code, AI does judgement, anything unclear reaches a person.
 
