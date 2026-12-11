@@ -45,6 +45,7 @@
     --brass-border: #E2CB95;
     --on-alert: #FFFFFF;
     --backdrop: rgba(28,39,53,.45);
+    --recess: #9AA7B5;
     color-scheme: light;
     --sans: "IBM Plex Sans", system-ui, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -78,6 +79,7 @@
     --brass-border: #6A5424;
     --on-alert: #1A0B08;
     --backdrop: rgba(5,9,13,.7);
+    --recess: #0A1016;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -182,39 +184,84 @@
   .track li.done { border-top-color: var(--ink); color: var(--ink); }
   @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
-  /* Safe-deposit wall: one box per queue */
-  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  /* Safe-deposit wall: one box per queue. The door swings open on the chosen queue. */
+  .board { position: relative; }
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; transition: opacity .3s; }
+  .wall.busy .door { opacity: .7; }
   .box {
-    position: relative; aspect-ratio: 16 / 9; border-radius: 6px; padding: 12px 14px;
+    position: relative; aspect-ratio: 16 / 9; border-radius: 7px; perspective: 800px;
+    background: var(--recess);
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.35);
+  }
+  .inside {
+    position: absolute; inset: 0; border-radius: 7px; padding: 12px 14px 12px 42px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: linear-gradient(160deg, #F6E9C9, #E2C47F); color: #1C2735;
+    opacity: 0; transition: opacity .35s .25s;
+  }
+  .box.escalate .inside { background: linear-gradient(160deg, #F8E1DC, #E9AFA4); }
+  .inside .name { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+  .inside .here { font-size: 12px; color: #4E4224; }
+  .box.escalate .inside .here { color: #6E2014; }
+  .inside .rid { font-family: var(--mono); font-size: 11.5px; background: rgba(255,255,255,.55); border-radius: 4px; padding: 1px 6px; justify-self: start; align-self: flex-start; }
+  .door {
+    position: absolute; inset: 0; border-radius: 7px; padding: 12px 14px;
+    display: flex; flex-direction: column; justify-content: space-between;
     background: linear-gradient(160deg, var(--box-a), var(--box-b));
     border: 1px solid var(--box-border);
     box-shadow: inset 0 1px 0 var(--box-sheen), inset 0 -2px 0 rgba(0,0,0,.08);
-    display: flex; flex-direction: column; justify-content: space-between;
-    transition: background .5s, border-color .5s, transform .5s;
+    transform-origin: left center;
+    transition: transform .9s cubic-bezier(.2,.75,.25,1), opacity .4s, box-shadow .9s;
   }
-  .box .name { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
-  .box .team { font-size: 12px; color: var(--steel); }
-  .keyhole {
-    position: absolute; right: 12px; bottom: 12px; width: 14px; height: 20px;
+  .door .name { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+  .door .team { font-size: 12px; color: var(--steel); }
+  .hinge { position: absolute; left: -1px; top: 18%; bottom: 18%; width: 3px; border-radius: 2px; background: var(--box-border); }
+  .count {
+    position: absolute; top: 9px; right: 9px; min-width: 22px; height: 22px; padding: 0 6px;
+    border-radius: 11px; font-size: 12px; font-weight: 600; display: grid; place-items: center;
+    background: var(--panel); border: 1px solid var(--box-border); color: var(--ink);
   }
-  .keyhole::before { content: ""; position: absolute; top: 0; left: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); opacity: .55; }
-  .keyhole::after { content: ""; position: absolute; top: 9px; left: 5px; width: 4px; height: 10px; background: var(--ink); opacity: .55; border-radius: 0 0 2px 2px; }
-  .box.dim { opacity: .45; }
-  .box.open {
-    background: linear-gradient(160deg, #F6E9C9, #E2C47F); border-color: var(--brass);
-    transform: translateY(-3px);
-    box-shadow: 0 10px 24px -12px rgba(122,87,16,.6), inset 0 1px 0 rgba(255,255,255,.8);
+  .count:empty { display: none; }
+  .keyhole { position: absolute; right: 12px; bottom: 12px; width: 14px; height: 20px; }
+  .keyhole::before { content: ""; position: absolute; top: 0; left: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); opacity: .5; }
+  .keyhole::after { content: ""; position: absolute; top: 9px; left: 5px; width: 4px; height: 10px; background: var(--ink); opacity: .5; border-radius: 0 0 2px 2px; }
+  .box.open .inside { opacity: 1; }
+  .door > * { transition: opacity .25s; }
+  .box.open .door { transform: rotateY(-80deg); box-shadow: 14px 0 22px -10px rgba(0,0,0,.45); }
+  .box.open .door > :not(.hinge) { opacity: 0; }
+  .box.dim .door > * { opacity: .4; }
+  .box.dim .door { filter: saturate(.4); }
+  .box.suggested .door { outline: 2px dashed var(--steel); outline-offset: 3px; }
+  .box.suggested.hold .door { outline-color: var(--alert); }
+
+  /* The request token that flies into its queue */
+  .token {
+    position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none;
+    font-family: var(--mono); font-size: 12px; font-weight: 500; white-space: nowrap;
+    padding: 5px 10px; border-radius: 999px;
+    background: var(--brass); color: #1C140A;
+    box-shadow: 0 8px 20px -6px rgba(0,0,0,.5), 0 0 0 3px color-mix(in srgb, var(--brass) 30%, transparent);
   }
-  .box.open.escalate {
-    background: linear-gradient(160deg, #F8E1DC, #E9AFA4); border-color: var(--alert);
-    box-shadow: 0 10px 24px -12px rgba(178,58,42,.6), inset 0 1px 0 rgba(255,255,255,.8);
-  }
-  /* Open boxes stay light in both themes, so their text is always dark. */
-  .box.open { color: #1C2735; }
-  .box.open .team { color: #4E4224; }
-  .box.open .keyhole::before, .box.open .keyhole::after { background: #1C2735; }
-  .box.open .keyhole { transform: rotate(90deg); transition: transform .6s .2s; }
-  .box.suggested { outline: 2px dashed var(--steel); outline-offset: 2px; }
+  .token.esc { background: var(--alert); color: #fff; box-shadow: 0 8px 20px -6px rgba(0,0,0,.5), 0 0 0 3px color-mix(in srgb, var(--alert) 30%, transparent); }
+
+  /* Live status */
+  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--steel); min-height: 24px; }
+  .status b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .status svg { width: 22px; height: 22px; }
+  .status.working svg { animation: spin 1.6s cubic-bezier(.6,0,.4,1) infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Confidence gauge */
+  .gauge { display: flex; align-items: center; gap: 14px; }
+  .gauge svg { width: 132px; height: 78px; overflow: visible; }
+  .gauge .track-arc { stroke: var(--rule); }
+  .gauge .value-arc { stroke: var(--brass); transition: stroke-dashoffset 1s cubic-bezier(.2,.75,.25,1); }
+  .gauge.low .value-arc { stroke: var(--alert); }
+  .gauge .needle { stroke: var(--ink); transform-origin: 66px 66px; transition: transform 1s cubic-bezier(.2,.75,.25,1); }
+  .gauge .pin { fill: var(--ink); }
+  .gauge .tick { stroke: var(--alert); }
+  .gauge .num { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+  .gauge .cap { font-size: 12.5px; color: var(--steel); }
 
   /* Result */
   .result { margin-top: 26px; border-top: 1px solid var(--rule); padding-top: 22px; }
@@ -228,10 +275,6 @@
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; font-size: 14.5px; }
   dt { color: var(--steel); }
   dd { margin: 0; }
-  .meter { display: flex; align-items: center; gap: 10px; }
-  .meter-bar { flex: 0 1 180px; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; position: relative; }
-  .meter-bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 3px; }
-  .meter-bar::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 70%; width: 1px; background: var(--alert); }
   .ids { display: flex; flex-wrap: wrap; gap: 6px; }
   .id { font-family: var(--mono); font-size: 12.5px; background: var(--field); border: 1px solid var(--rule); border-radius: 4px; padding: 2px 7px; }
   .reasons { margin: 0; padding-left: 18px; color: var(--alert-ink); }
@@ -321,13 +364,13 @@
     </form>
   </section>
 
-  <section class="board" aria-labelledby="boardTitle" aria-live="polite">
+  <section class="board" id="board" aria-labelledby="boardTitle" aria-live="polite">
     <div class="board-head">
       <div>
         <h2 id="boardTitle">Where your request goes</h2>
         <span class="muted" id="boardSub">Each box is a team queue.</span>
       </div>
-      <span class="muted" id="reqId"></span>
+      <div class="status" id="status"></div>
     </div>
 
     <ol class="track" id="track">
@@ -369,13 +412,13 @@
 <script>
 (() => {
   const QUEUES = [
-    { name: 'Engineering', team: 'Bugs and errors' },
-    { name: 'Engineering On-Call', team: 'Live incidents' },
-    { name: 'Billing', team: 'Invoices and charges' },
-    { name: 'Product', team: 'Feature ideas' },
-    { name: 'Technical Support', team: 'Setup and how-to' },
-    { name: 'General Triage', team: 'Anything unclear' },
-    { name: 'Human Review (Escalation)', team: 'Checked by a person first', escalation: true },
+    { name: 'Engineering', team: 'Bugs and errors', rule: 'Bug Report goes here' },
+    { name: 'Engineering On-Call', team: 'Live incidents', rule: 'Incident/Outage goes here' },
+    { name: 'Billing', team: 'Invoices and charges', rule: 'Billing Issue goes here' },
+    { name: 'Product', team: 'Feature ideas', rule: 'Feature Request goes here' },
+    { name: 'Technical Support', team: 'Setup and how-to', rule: 'Technical Question goes here' },
+    { name: 'General Triage', team: 'Anything unclear', rule: 'Any category without a rule goes here' },
+    { name: 'Human Review (Escalation)', team: 'Checked by a person first', escalation: true, rule: 'Low confidence, outages, wide impact, billing errors over $500, or security words' },
   ];
   const SAMPLES = [
     { account: 'arcvault.io/user/jsmith', message: "Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday." },
@@ -421,14 +464,126 @@
   });
 
   // ---- wall of queue boxes ----
+  const counts = {};
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const short = (q) => q.replace(' (Escalation)', '');
   function drawWall() {
     $('wall').innerHTML = QUEUES.map(q => `
-      <div class="box" data-queue="${esc(q.name)}">
-        <div><div class="name">${esc(q.name.replace(' (Escalation)', ''))}</div><div class="team">${esc(q.team)}</div></div>
-        <span class="keyhole" aria-hidden="true"></span>
+      <div class="box" data-queue="${esc(q.name)}" title="${esc(q.rule)}">
+        <div class="inside">
+          <div><div class="name">${esc(short(q.name))}</div><div class="here">${q.escalation ? 'Held for review' : 'Routed here'}</div></div>
+          <span class="rid"></span>
+        </div>
+        <div class="door">
+          <span class="hinge" aria-hidden="true"></span>
+          <div><div class="name">${esc(short(q.name))}</div><div class="team">${esc(q.team)}</div></div>
+          <span class="count" aria-label="Requests this session">${counts[q.name] || ''}</span>
+          <span class="keyhole" aria-hidden="true"></span>
+        </div>
       </div>`).join('');
   }
   drawWall();
+  const boxFor = (q) => document.querySelector(`.box[data-queue="${CSS.escape(q)}"]`);
+
+  // ---- live status with a real timer ----
+  const DIAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--brass)" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 12l3.4-3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  let clock = null, t0 = 0;
+  function statusWorking() {
+    t0 = performance.now();
+    $('status').className = 'status working';
+    $('status').innerHTML = `${DIAL}<span>Working <b id="elapsed">0.0s</b></span>`;
+    clearInterval(clock);
+    clock = setInterval(() => { const el = $('elapsed'); if (el) el.textContent = ((performance.now() - t0) / 1000).toFixed(1) + 's'; }, 100);
+  }
+  function statusDone(ok) {
+    clearInterval(clock);
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    $('status').className = 'status';
+    $('status').innerHTML = ok ? `${DIAL}<span>Routed in <b>${secs}s</b></span>` : `<span>Stopped after <b>${secs}s</b></span>`;
+  }
+
+  // ---- the token flies into its queue; escalations stop at the usual team first ----
+  function centerOf(el, board) {
+    const r = el.getBoundingClientRect(), b = board.getBoundingClientRect();
+    return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2 };
+  }
+  async function fly(token, from, to, ms) {
+    const w = token.offsetWidth, h = token.offsetHeight;
+    const at = (p, s = 1) => `translate(${p.x - w / 2}px, ${p.y - h / 2}px) scale(${s})`;
+    const mid = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 36 };
+    await token.animate(
+      [{ transform: at(from) }, { transform: at(mid, 1.08), offset: 0.5 }, { transform: at(to, 0.92) }],
+      { duration: ms, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' }
+    ).finished;
+  }
+  async function playRoute(r) {
+    const rt = r.routing, board = $('board');
+    const dest = boxFor(rt.destination_queue) || boxFor('General Triage');
+    const std = boxFor(rt.standard_queue);
+    const settle = () => {
+      document.querySelectorAll('.box').forEach(b => {
+        const isDest = b === dest, isStd = rt.escalated && b === std;
+        b.classList.toggle('dim', !isDest && !isStd);
+        b.classList.toggle('suggested', isStd);
+        b.classList.remove('hold');
+      });
+      dest.classList.add('open');
+      dest.classList.toggle('escalate', !!rt.escalated);
+      dest.querySelector('.rid').textContent = r.request_id || '';
+      const c = dest.querySelector('.count'); c.textContent = counts[rt.destination_queue] || '';
+    };
+    if (reduceMotion) { settle(); return; }
+
+    const token = document.createElement('div');
+    token.className = 'token';
+    token.textContent = r.request_id || 'Request';
+    board.appendChild(token);
+    const start = centerOf(steps[3], board);
+    start.y -= 6;
+    token.style.transform = `translate(${start.x - token.offsetWidth / 2}px, ${start.y - token.offsetHeight / 2}px)`;
+
+    if (rt.escalated && std && std !== dest) {
+      const p = centerOf(std, board);
+      await fly(token, start, p, 650);
+      std.classList.add('suggested', 'hold');
+      token.classList.add('esc');
+      await sleep(550);
+      await fly(token, p, centerOf(dest, board), 700);
+    } else {
+      await fly(token, start, centerOf(dest, board), 750);
+    }
+    settle();
+    await token.animate([{ opacity: 1 }, { opacity: 0, transform: getComputedStyle(token).transform + ' scale(.6)' }], { duration: 300, fill: 'forwards' }).finished;
+    token.remove();
+  }
+
+  // ---- confidence gauge ----
+  function gauge(conf) {
+    const R = 50, C = 66, L = Math.PI * R;
+    const pt = (f, r) => { const a = Math.PI - f * Math.PI; return [C + r * Math.cos(a), C - r * Math.sin(a)]; };
+    const [t1x, t1y] = pt(0.7, R - 9), [t2x, t2y] = pt(0.7, R + 9);
+    const arc = `M ${C - R} ${C} A ${R} ${R} 0 0 1 ${C + R} ${C}`;
+    const pct = Math.round(conf * 100);
+    return `<div class="gauge ${conf < 0.7 ? 'low' : ''}" data-conf="${conf}">
+      <svg viewBox="0 0 132 78" role="img" aria-label="Confidence ${pct} percent; requests under 70 percent go to human review">
+        <path class="track-arc" d="${arc}" fill="none" stroke-width="9" stroke-linecap="round"/>
+        <path class="value-arc" d="${arc}" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L}"/>
+        <line class="tick" x1="${t1x}" y1="${t1y}" x2="${t2x}" y2="${t2y}" stroke-width="2.5" stroke-linecap="round"/>
+        <line class="needle" x1="${C}" y1="${C}" x2="${C}" y2="${C - R + 14}" stroke-width="2.5" stroke-linecap="round" style="transform: rotate(-90deg)"/>
+        <circle class="pin" cx="${C}" cy="${C}" r="4.5"/>
+      </svg>
+      <div><div class="num">${pct}%</div><div class="cap">Review below 70%</div></div>
+    </div>`;
+  }
+  function animateGauge() {
+    const g = document.querySelector('.gauge'); if (!g) return;
+    const conf = +g.dataset.conf, L = Math.PI * 50;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      g.querySelector('.value-arc').style.strokeDashoffset = String(L * (1 - conf));
+      g.querySelector('.needle').style.transform = `rotate(${conf * 180 - 90}deg)`;
+    }));
+  }
 
   // ---- samples ----
   document.querySelectorAll('[data-sample]').forEach(btn => btn.addEventListener('click', () => {
@@ -469,8 +624,9 @@
     };
 
     $('sendBtn').disabled = true; $('sendBtn').textContent = 'Sending…';
-    $('reqId').textContent = payload.request_id;
     drawWall();
+    $('wall').classList.add('busy');
+    statusWorking();
     $('result').innerHTML = '<p class="empty">Reading your request…</p>';
     startTrack();
 
@@ -483,10 +639,16 @@
       if (data && data.json) data = data.json;
       if (!data || !data.routing) throw new Error('The workflow replied, but without a routing result. Check that "Respond to Webhook" is connected.');
       stopTrack(true);
+      statusDone(true);
+      $('wall').classList.remove('busy');
+      const q = data.routing.destination_queue;
+      counts[q] = (counts[q] || 0) + 1;
       showResult(data);
       history.unshift(data); drawHistory();
     } catch (err) {
       stopTrack(false);
+      statusDone(false);
+      $('wall').classList.remove('busy');
       const hint = err instanceof TypeError
         ? `Couldn't reach ${esc(webhookUrl)}. Check that n8n is running, the workflow is active (or listening for a test event), and the URL is right.`
         : esc(err.message);
@@ -498,13 +660,7 @@
 
   function showResult(r) {
     const c = r.classification || {}, en = r.enrichment || {}, rt = r.routing || {};
-    document.querySelectorAll('.box').forEach(b => {
-      const q = b.dataset.queue;
-      b.classList.toggle('open', q === rt.destination_queue);
-      b.classList.toggle('escalate', q === rt.destination_queue && rt.escalated);
-      b.classList.toggle('suggested', rt.escalated && q === rt.standard_queue);
-      b.classList.toggle('dim', q !== rt.destination_queue && !(rt.escalated && q === rt.standard_queue));
-    });
+    playRoute(r);
     $('boardSub').textContent = rt.escalated
       ? `Held for human review. It would normally go to ${rt.standard_queue} (dashed box).`
       : `Sent to ${rt.destination_queue}.`;
@@ -523,13 +679,14 @@
       <p class="summary">${esc(r.summary)}</p>
       <dl>
         <dt>Core issue</dt><dd>${esc(en.core_issue)}</dd>
-        <dt>Confidence</dt><dd class="meter"><span class="meter-bar" title="Red line marks the 70% review threshold"><i style="width:${conf}%"></i></span><span>${conf}%</span></dd>
+        <dt>Confidence</dt><dd>${gauge(c.confidence ?? 0)}</dd>
         <dt>Urgency</dt><dd>${esc(en.urgency_signal)}${en.urgency_reason ? ' — ' + esc(en.urgency_reason) : ''}</dd>
         <dt>Details found</dt><dd>${idList.length ? `<span class="ids">${idList.map(i => `<span class="id">${esc(i)}</span>`).join('')}</span>` : '<span class="muted">None</span>'}</dd>
         ${rt.escalated ? `<dt>Why review</dt><dd><ul class="reasons">${(rt.escalation_reasons || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd>` : ''}
         <dt>Why this category</dt><dd>${esc(c.reasoning)}</dd>
       </dl>
       <details><summary>Show the full record</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
+    animateGauge();
   }
 
   function drawHistory() {
