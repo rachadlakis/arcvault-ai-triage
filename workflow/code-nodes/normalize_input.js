@@ -42,10 +42,11 @@ if (isEmail) {
 message = message.trim().slice(0, 4000); // cap very long emails (cost + prompt safety)
 if (!message) throw new Error('Inbound request has no message text');
 
-// Portal and API requests must include a valid reply email; otherwise stop here.
-// (Gmail requests already have a sender; the manual samples are test data.)
+// Requests that arrive through the webhook (portal, chat, API) must include a valid reply email.
+// Gmail already has a sender, and the manual samples are test data, so they are not checked.
+const viaWebhook = $json.body !== undefined && $json.headers !== undefined;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-if (source === 'Support Portal' && !EMAIL_RE.test(String(sender ?? '').trim()))
+if (viaWebhook && !isEmail && !EMAIL_RE.test(String(sender ?? '').trim()))
   throw new Error('Rejected: a valid email address is required (for example name@company.com).');
 
 return {

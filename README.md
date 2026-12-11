@@ -112,10 +112,12 @@ The portal sends JSON as `text/plain`, which avoids a browser CORS preflight; th
 
 ## Example webhook call
 
+Webhook requests must include a valid `email`, or Normalize Input rejects them.
+
 ```bash
 curl -X POST http://localhost:5678/webhook/arcvault-intake \
   -H "Content-Type: application/json" \
-  -d '{"source": "Email", "message": "Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month."}'
+  -d '{"source": "Email", "email": "jordan@example.com", "message": "Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month."}'
 ```
 
 ## Notes and tradeoffs
