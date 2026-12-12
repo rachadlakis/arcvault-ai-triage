@@ -1,0 +1,49 @@
+[
+  {
+    "request_id": "PORTAL-MXK9XXJ6",
+    "source": "Support Portal",
+    "sender": "priya@example.com",
+    "received_at": "2026-12-12T12:30:51+02:00",
+    "raw_message": "We'd love to see a bulk export feature for our audit logs. We're a compliance-heavy org and this would save us hours every month.",
+    "classification": {
+      "category": "Feature Request",
+      "priority": "Low",
+      "confidence": 0.96,
+      "reasoning": "The customer explicitly says they would love to see a bulk export feature for audit logs, which is a clear request for a new capability that does not exist today. Nothing is broken and there is no urgency, so this is a nice-to-have idea and Low priority.",
+      "ai_ok": true
+    },
+    "enrichment": {
+      "core_issue": "Customer requests a bulk export feature for audit logs to save time on monthly compliance work.",
+      "identifiers": {
+        "account_ids": [],
+        "invoice_numbers": [],
+        "error_codes": [],
+        "other": [
+          "audit logs",
+          "bulk export",
+          "compliance",
+          "Support Portal",
+          "PORTAL-MXK9XXJ6"
+        ]
+      },
+      "unverified_identifiers": [],
+      "urgency_signal": "Low",
+      "urgency_reason": "Feature suggestion with no stated deadline or blocked work; would save hours each month",
+      "affected_scope": "unknown",
+      "billing_disputed_amount_usd": null,
+      "outage_signal": false,
+      "security_signal": false,
+      "needs_human_review": false,
+      "review_reason": ""
+    },
+    "routing": {
+      "standard_queue": "Product",
+      "destination_queue": "Product",
+      "escalated": false,
+      "escalation_reasons": []
+    },
+    "summary": "A compliance-focused customer submitted a feature request for bulk export of audit logs, saying it would save them hours every month. No account identifiers or deadlines were provided. Log the request with the product team, noting the compliance use case and time-savings benefit.",
+    "model": "claude-sonnet-5-5",
+    "processed_at": "2026-12-12T12:30:55+02:00"
+  }
+]

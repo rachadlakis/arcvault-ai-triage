@@ -10,7 +10,7 @@ const QUEUE_WEBHOOK_URL = 'https://webhook.site/REPLACE-WITH-YOUR-ID';
 // Remove quoted replies from email text: everything after "On ... wrote:" or "-----Original Message-----",
 // plus any remaining lines that start with ">".
 function stripQuoted(text) {
-  let t = String(text ?? '').replace(/\r\n/g, '\n').replace(/[  ]/g, ' ');
+  let t = String(text ?? '').replace(/\r\n/g, '\n').replace(/[\u00a0\u202f]/g, ' ');
   t = t.split(/\n[ \t]*On [^\n]{0,200}?(?:\n[^\n]{0,200}?){0,2}wrote:[ \t]*\n/i)[0];
   t = t.split(/\n[ \t]*-{2,}[ \t]*Original Message[ \t]*-{2,}/i)[0];
   t = t.split(/\n[ \t]*From:[^\n]*\n[ \t]*(?:Sent|Date):/i)[0];
@@ -55,7 +55,7 @@ return {
     source,
     sender,
     message,
-    received_at: DateTime.now().setZone('Asia/Beirut').startOf('second').toISO({ suppressMilliseconds: true }), // Lebanon time, e.g. 2026-12-11T16:52:45+02:00
+    received_at: DateTime.now().setZone('Asia/Beirut').startOf('second').toISO({ suppressMilliseconds: true }),
     forced_review: forcedReview,
     queue_webhook_url: QUEUE_WEBHOOK_URL,
   },

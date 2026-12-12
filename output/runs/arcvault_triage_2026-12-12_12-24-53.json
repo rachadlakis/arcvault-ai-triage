@@ -1,0 +1,51 @@
+[
+  {
+    "request_id": "EMAIL-1a269c886c53d86b",
+    "source": "Email",
+    "sender": "rachadlakis@gmail.com",
+    "received_at": "2026-12-12T12:24:48+02:00",
+    "raw_message": "Subject: Cant login\n\nHi, I tried logging in this morning and keep getting a 403 error.\nMy account is arcvault.io/user/jsmith.\nThis started after your update last Tuesday.",
+    "classification": {
+      "category": "Bug Report",
+      "priority": "Medium",
+      "confidence": 0.72,
+      "reasoning": "A single user reports a 403 error when logging in, which started after a recent update. Only one account is mentioned and there is no sign of a wider outage, so this fits Bug Report under the one-user tie-breaker. Priority is Medium because the user is blocked from working, but it is not confirmed to affect multiple users. An access problem blocking work could arguably be High, and the issue could also be an account permission or configuration problem, so confidence is moderate.",
+      "ai_ok": true
+    },
+    "enrichment": {
+      "core_issue": "The customer gets a 403 error when trying to log in, which started after last Tuesday's update.",
+      "identifiers": {
+        "account_ids": [
+          "arcvault.io/user/jsmith"
+        ],
+        "invoice_numbers": [],
+        "error_codes": [
+          "403"
+        ],
+        "other": [
+          "login",
+          "started after update last Tuesday",
+          "this morning"
+        ]
+      },
+      "unverified_identifiers": [],
+      "urgency_signal": "Medium",
+      "urgency_reason": "Customer cannot log in and keeps getting a 403 error, but only one user is reported.",
+      "affected_scope": "single_user",
+      "billing_disputed_amount_usd": null,
+      "outage_signal": false,
+      "security_signal": false,
+      "needs_human_review": false,
+      "review_reason": ""
+    },
+    "routing": {
+      "standard_queue": "Engineering",
+      "destination_queue": "Engineering",
+      "escalated": false,
+      "escalation_reasons": []
+    },
+    "summary": "A customer with account arcvault.io/user/jsmith gets a 403 error on every login attempt, starting after last Tuesday's update. Only this one user is reported as affected. Engineering should check whether the update changed permissions or authentication for this account, and check for other 403 login reports since the update.",
+    "model": "claude-sonnet-5-5",
+    "processed_at": "2026-12-12T12:24:53+02:00"
+  }
+]

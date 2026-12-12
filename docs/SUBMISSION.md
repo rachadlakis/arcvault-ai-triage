@@ -6,8 +6,8 @@ Send to your recruiting contact at Valsoft, subject **AI Engineer Assessment —
 
 | Brief | Deliverable | Where | Status |
 |---|---|---|---|
-| 4.1 Working workflow | n8n workflow JSON + Loom walkthrough | [`workflow/ArcVault_Triage_Workflow.json`](../workflow/ArcVault_Triage_Workflow.json) + Loom link | ☐ record Loom |
-| 4.2 Structured output | JSON for the 5 samples + Google Sheet | `output/arcvault_triage_output.json` + Sheet link | ☐ do a real run (see below) |
+| 4.1 Working workflow | n8n workflow JSON + Loom walkthrough | [`workflow/ArcVault_Triage_Workflow.json`](../workflow/ArcVault_Triage_Workflow.json) + [Loom](https://www.loom.com/share/609a8e877edf4feaab9a752201c7b7fd) | ✅ |
+| 4.2 Structured output | JSON for the 5 samples + Google Sheet | [`output/arcvault_triage_output.json`](../output/arcvault_triage_output.json) + [Google Sheet](https://docs.google.com/spreadsheets/d/1acxaAG1nluqyfnNJbgZJPrVFDY7cHcGHzofObhen-9w/edit?usp=sharing) | ✅ |
 | 4.3 Prompt documentation | prompts + one paragraph each | [`docs/PROMPTS.md`](PROMPTS.md), [`workflow/prompts/`](../workflow/prompts/) | ✅ |
 | 4.4 Architecture write-up | 1–2 pages | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) | ✅ |
 | Interview prep | what the AI got wrong | [`docs/AI_FIXES.md`](AI_FIXES.md) | ✅ |
@@ -43,8 +43,9 @@ Each sample from the brief comes in through a different channel, so all three in
 > Please find my submission for the AI Engineer assessment:
 >
 > - Repository (workflow, prompts, portal, write-ups): https://github.com/rachadlakis/arcvault-ai-triage
-> - Demo video: [Loom link]
-> - Output records: [Google Sheet link] (also `output/arcvault_triage_output.json` in the repo)
+> - Demo video: https://www.loom.com/share/609a8e877edf4feaab9a752201c7b7fd
+> - Output records: https://docs.google.com/spreadsheets/d/1acxaAG1nluqyfnNJbgZJPrVFDY7cHcGHzofObhen-9w/edit?usp=sharing (also `output/arcvault_triage_output.json` in the repo)
+> - JSON files: https://drive.google.com/drive/folders/10cHgOJFcqM0QqgqYCE2NdxUYVp-bMpIT?usp=sharing
 >
 > Start with `docs/ARCHITECTURE.md` and `docs/PROMPTS.md`. I'm happy to do a live demo in the interview.
 >

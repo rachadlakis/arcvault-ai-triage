@@ -6,6 +6,25 @@ An n8n workflow that reads inbound customer requests, uses Claude to classify an
 
 Built for the Valsoft AI Engineer technical assessment. ArcVault is a fictional company, and all data is synthetic.
 
+## Results of the final run
+
+**Demo video:** [Loom walkthrough](https://www.loom.com/share/609a8e877edf4feaab9a752201c7b7fd) | **Output records:** [Google Sheet](https://docs.google.com/spreadsheets/d/1acxaAG1nluqyfnNJbgZJPrVFDY7cHcGHzofObhen-9w/edit?usp=sharing) (All Requests + Escalations tabs) | [JSON files on Google Drive](https://drive.google.com/drive/folders/10cHgOJFcqM0QqgqYCE2NdxUYVp-bMpIT?usp=sharing) | merged in [`output/arcvault_triage_output.json`](output/arcvault_triage_output.json)
+
+All five samples from the brief were processed end to end, each through a different channel (#1 by email, #2 from the support portal, #3 to #5 in the manual run), plus five edge cases.
+
+| Brief sample | Request ID | Category | Priority | Confidence | Queue | Escalation reasons |
+|---|---|---|---|---|---|---|
+| #1 (email) | `EMAIL-1a269c886c53d86b` | Bug Report | Medium | 0.72 | Engineering |  |
+| #2 (portal) | `PORTAL-MXK9XXJ6` | Feature Request | Low | 0.96 | Product |  |
+| #3 | `REQ-003` | Billing Issue | Medium | 0.97 | Billing |  |
+| #4 | `REQ-004` | Technical Question | Medium | 0.85 | Technical Support |  |
+| #5 | `REQ-005` | Incident/Outage | High | 0.93 | Human Review (Escalation) | Classified as Incident/Outage; AI detected a possible outage; Outage keyword matched: "multiple users"; Wide impact: multiple_users |
+| edge case | `REQ-006` | Incident/Outage | High | 0.5 | Human Review (Escalation) | Low confidence (0.50 < 0.7); Classified as Incident/Outage; AI detected a possible security problem; Possible security incident |
+| edge case | `REQ-007` | Billing Issue | Medium | 0.97 | Human Review (Escalation) | Billing error > $500 ($4800) |
+| edge case | `REQ-008` | Bug Report | Medium | 0.2 | Human Review (Escalation) | Low confidence (0.20 < 0.7) |
+| edge case | `REQ-009` | Bug Report | Medium | 0.72 | Engineering |  |
+| edge case | `REQ-010` | Incident/Outage | High | 0.93 | Human Review (Escalation) | Classified as Incident/Outage; AI detected a possible outage; Wide impact: multiple_users |
+
 ## Start here
 
 | Document | What it covers |
@@ -68,7 +87,7 @@ Manual ─┘    Input        (category,          (entities,       Escalate     
    The record keeps the `standard_queue` it would have gone to, so the reviewer can forward it in one step.
 6. **Output.** Every record is:
    - sent to its queue (Webhook.site stands in for Jira, Slack, PagerDuty, etc.)
-   - collected into `arcvault_triage_output.json` and uploaded to a Google Drive folder by "Drive: Save JSON" (one file per run, named with the date and time); you can also download it from the "Convert to JSON File" node
+   - collected into `arcvault_triage_output.json` and uploaded to a Google Drive folder by "Upload file" (one file per run, named with the date and time); you can also download it from the "Convert to JSON File" node
    - added as a row to Google Sheets: every record to the **All Requests** tab, and escalated records also to the **Escalations** tab (the human review queue)
    - returned to the webhook caller
 
@@ -91,7 +110,7 @@ All three tools run in the page; Claude decides when to call them, and sending a
 3. **Queues:** in the "Normalize Input" node, set `QUEUE_WEBHOOK_URL` to your own Webhook.site URL.
 4. **Gmail (optional):** on the Gmail Trigger node, create a Gmail OAuth2 credential. Only unread emails with `[ArcVault]` in the subject are processed. If you don't use Gmail, delete the node or swap in the Email Trigger (IMAP) node.
 5. **Google Sheets:** create a Google Sheet with two empty tabs named **All Requests** and **Escalations**. In both "Sheets:" nodes, select your Google Sheets OAuth2 credential, paste the sheet URL, and pick the tab. Headers are written automatically on the first run.
-6. **Drive folder:** in "Drive: Save JSON", select a Google Drive OAuth2 credential and set **Parent Folder** to your folder (paste its ID or pick it from the list).
+6. **Drive folder:** in "Upload file", select a Google Drive OAuth2 credential and set **Parent Folder** to your folder (paste its ID or pick it from the list).
 7. **Output file:** open a finished execution and download `arcvault_triage_output.json` from the "Convert to JSON File" node. (The workflow doesn't write to disk, so it works on n8n Cloud.)
 8. **Run:** click **Execute workflow** to process the 5 sample messages.
 

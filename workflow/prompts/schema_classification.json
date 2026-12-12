@@ -17,11 +17,7 @@
     },
     "priority": {
       "type": "string",
-      "enum": [
-        "Low",
-        "Medium",
-        "High"
-      ]
+      "enum": ["Low", "Medium", "High"]
     },
     "confidence": {
       "type": "number",
@@ -29,10 +25,5 @@
       "maximum": 1
     }
   },
-  "required": [
-    "reasoning",
-    "category",
-    "priority",
-    "confidence"
-  ]
+  "required": ["reasoning", "category", "priority", "confidence"]
 }

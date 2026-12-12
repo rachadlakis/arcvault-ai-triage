@@ -61,7 +61,7 @@ Rules are based mainly on structured fields from Claude (category, confidence, s
 
 ## 4. At production scale
 
-**Reliability.** Each Claude call retries 3 times; if it still fails, the request goes to Human Review with "AI processing failed" instead of being lost. Next steps: a dead-letter queue for failed runs, an alert when a Sheets or queue write fails (today they continue silently), idempotency keys so a resent email isn't processed twice, and queue mode in n8n so spikes are absorbed by workers.
+**Reliability.** Each Claude call retries 3 times; if it still fails, the request goes to Human Review with "AI processing failed" instead of being lost. Next steps: a dead-letter queue for failed runs, an alert when a Sheets or queue write fails (today they continue silently), idempotency keys so a resent email isn't processed twice (this happened once in the final run: the same Gmail message was processed twice, 4 minutes apart, with confidence 0.72 and then 0.80), and queue mode in n8n so spikes are absorbed by workers.
 
 **Cost.** Two Sonnet calls per request. To cut cost: cache the fixed system prompts (they were kept identical across requests for this reason), move enrichment to Haiku for simple categories, or merge both steps into one call once quality is proven on real data.
 

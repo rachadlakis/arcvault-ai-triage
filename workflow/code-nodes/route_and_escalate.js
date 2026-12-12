@@ -73,6 +73,7 @@ const OUTAGE_PATTERNS = [/\boutage\b/, /\bdown for (all|everyone)\b/, /\ball use
 const outageMatch = OUTAGE_PATTERNS.map((p) => text.match(p)).find((m) => m !== null);
 if (outageMatch) reasons.push(`Outage keyword matched: "${outageMatch[0]}"`);
 
+
 if (['multiple_users', 'all_users'].includes(enr.affected_scope))
   reasons.push(`Wide impact: ${enr.affected_scope}`);
 
@@ -122,6 +123,6 @@ return {
     },
     summary: enr.summary,
     model: 'claude-sonnet-5-5',
-    processed_at: DateTime.now().setZone('Asia/Beirut').startOf('second').toISO({ suppressMilliseconds: true }), // Lebanon time, e.g. 2026-12-11T16:52:45+02:00
+    processed_at: DateTime.now().setZone('Asia/Beirut').startOf('second').toISO({ suppressMilliseconds: true }), // Lebanon time
   },
 };

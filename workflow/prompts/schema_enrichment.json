@@ -1,101 +1,26 @@
 {
   "type": "object",
   "properties": {
-    "core_issue": {
-      "type": "string"
-    },
+    "core_issue": { "type": "string" },
     "identifiers": {
       "type": "object",
       "properties": {
-        "account_ids": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "invoice_numbers": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "error_codes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "other": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
+        "account_ids": { "type": "array", "items": { "type": "string" } },
+        "invoice_numbers": { "type": "array", "items": { "type": "string" } },
+        "error_codes": { "type": "array", "items": { "type": "string" } },
+        "other": { "type": "array", "items": { "type": "string" } }
       },
-      "required": [
-        "account_ids",
-        "invoice_numbers",
-        "error_codes",
-        "other"
-      ]
+      "required": ["account_ids", "invoice_numbers", "error_codes", "other"]
     },
-    "urgency_signal": {
-      "type": "string",
-      "enum": [
-        "Low",
-        "Medium",
-        "High"
-      ]
-    },
-    "urgency_reason": {
-      "type": "string"
-    },
-    "affected_scope": {
-      "type": "string",
-      "enum": [
-        "single_user",
-        "multiple_users",
-        "all_users",
-        "unknown"
-      ]
-    },
-    "billing_disputed_amount_usd": {
-      "type": [
-        "number",
-        "null"
-      ]
-    },
-    "outage_signal": {
-      "type": "boolean",
-      "description": "true if the service, or a major part of it, is down or unusable for more than one user"
-    },
-    "security_signal": {
-      "type": "boolean",
-      "description": "true if the message suggests a possible security problem"
-    },
-    "needs_human_review": {
-      "type": "boolean",
-      "description": "true only if this request needs a person's judgement for a reason not already covered"
-    },
-    "review_reason": {
-      "type": "string",
-      "description": "one short sentence, or an empty string if needs_human_review is false"
-    },
-    "summary": {
-      "type": "string"
-    }
+    "urgency_signal": { "type": "string", "enum": ["Low", "Medium", "High"] },
+    "urgency_reason": { "type": "string" },
+    "affected_scope": { "type": "string", "enum": ["single_user", "multiple_users", "all_users", "unknown"] },
+    "billing_disputed_amount_usd": { "type": ["number", "null"] },
+    "outage_signal": { "type": "boolean", "description": "true if the service, or a major part of it, is down or unusable for more than one user" },
+    "security_signal": { "type": "boolean", "description": "true if the message suggests a possible security problem" },
+    "needs_human_review": { "type": "boolean", "description": "true only if this request needs a person's judgement for a reason not already covered" },
+    "review_reason": { "type": "string", "description": "one short sentence, or an empty string if needs_human_review is false" },
+    "summary": { "type": "string" }
   },
-  "required": [
-    "core_issue",
-    "identifiers",
-    "urgency_signal",
-    "urgency_reason",
-    "affected_scope",
-    "billing_disputed_amount_usd",
-    "outage_signal",
-    "security_signal",
-    "needs_human_review",
-    "review_reason",
-    "summary"
-  ]
+  "required": ["core_issue", "identifiers", "urgency_signal", "urgency_reason", "affected_scope", "billing_disputed_amount_usd", "outage_signal", "security_signal", "needs_human_review", "review_reason", "summary"]
 }
