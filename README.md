@@ -30,19 +30,18 @@ All five samples from the brief were processed end to end, each through a differ
 | Document | What it covers |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, routing, escalation, production scale, Phase 2 |
-| [docs/PROMPTS.md](docs/PROMPTS.md) | Each prompt and why it is built that way |
+| [docs/PROMPTS.md](docs/PROMPTS.md) | Every prompt (full text) and why it is built that way |
 | [docs/AI_FIXES.md](docs/AI_FIXES.md) | What the AI got wrong while building, and the fixes |
-| [docs/SUBMISSION.md](docs/SUBMISSION.md) | Deliverables checklist, final run, demo script |
 
 ## What's in this repo
 
 | Path | What it is |
 |---|---|
 | `workflow/ArcVault_Triage_Workflow.json` | The n8n workflow. Import this into n8n. |
-| `workflow/prompts/` | The system prompts and JSON schemas used by the two Claude steps. |
+| `workflow/prompts/` | The JSON schemas for the two Claude steps, and the chat's tool definitions. The prompt text is in `docs/PROMPTS.md`. |
 | `workflow/code-nodes/` | The JavaScript inside each Code node, as plain files for easy reading. |
-| `output/` | The structured output of the final run (5 records). |
-| `docs/` | Architecture, prompt documentation, AI fixes, submission checklist. |
+| `output/` | `arcvault_triage_output.json`: the 10 records of the final run, merged from the three runs in `output/runs/` (Gmail, portal, manual). |
+| `docs/` | Architecture write-up, prompt documentation, and what the AI got wrong. |
 | `portal/index.html` | A mock ArcVault support portal that sends requests to the workflow, shows the result, and has a support guide chat. |
 
 ## How it works
