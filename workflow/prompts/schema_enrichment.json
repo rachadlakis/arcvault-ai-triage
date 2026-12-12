@@ -73,6 +73,14 @@
       "type": "boolean",
       "description": "true if the message suggests a possible security problem"
     },
+    "needs_human_review": {
+      "type": "boolean",
+      "description": "true only if this request needs a person's judgement for a reason not already covered"
+    },
+    "review_reason": {
+      "type": "string",
+      "description": "one short sentence, or an empty string if needs_human_review is false"
+    },
     "summary": {
       "type": "string"
     }
@@ -86,6 +94,8 @@
     "billing_disputed_amount_usd",
     "outage_signal",
     "security_signal",
+    "needs_human_review",
+    "review_reason",
     "summary"
   ]
 }
