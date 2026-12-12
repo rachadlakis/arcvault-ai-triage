@@ -18,9 +18,9 @@ Each sample from the brief comes in through a different channel, so all three in
 
 1. In n8n, check the credentials (Claude x2, Sheets x2, Drive, Gmail), clear both Sheet tabs (keep row 1), and make the workflow **Active**.
 2. **Email:** send sample #1 (403 login error) to the connected Gmail with the subject `[ArcVault] Can't log in`. Wait up to 1 minute (Gmail is polled every minute).
-3. **Portal:** send sample #2 (Bulk export idea) and sample #3 (Invoice mismatch).
-4. **Manual:** with `SET = 'edge'` in Load Sample Messages, click **Execute workflow**: samples #4 and #5 plus 6 edge cases.
-5. Result: **11 rows** in All Requests (escalated ones also in Escalations) and **3 JSON files** in the Drive folder (one per run).
+3. **Portal:** send sample #2 (Bulk export idea).
+4. **Manual:** click **Execute workflow** with samples REQ-003 to REQ-010 in Load Sample Messages: samples #3, #4 and #5 plus 5 edge cases (security, $4,800 refund, vague message, bug + feature, prompt injection).
+5. Result: **10 rows** in All Requests (escalated ones also in Escalations) and **3 JSON files** in the Drive folder (one per run).
 6. For the submission, share the Google Sheet, and merge the 3 JSON files into `output/arcvault_triage_output.json`.
 7. Check every record: category, priority, confidence, identifiers, queue, escalation flag and summary are filled in; #5 (dashboard) is escalated; #3 (invoice, $260) is not.
 
