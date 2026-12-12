@@ -70,8 +70,8 @@ if (enr.needs_human_review === true) reasons.push(`AI suggests review: ${String(
 
 // Keyword backup on the customer's text: can only ADD a human review, never remove one.
 const OUTAGE_PATTERNS = [/\boutage\b/, /\bdown for (all|everyone)\b/, /\ball users\b/, /\bmultiple users\b/, /\b(is|went) down\b/, /\bnot loading for (anyone|everyone)\b/];
-const hit = OUTAGE_PATTERNS.find(p => p.test(text));
-if (hit) reasons.push(`Outage keyword matched: "${text.match(hit)[0]}"`);
+const outageMatch = OUTAGE_PATTERNS.map((p) => text.match(p)).find((m) => m !== null);
+if (outageMatch) reasons.push(`Outage keyword matched: "${outageMatch[0]}"`);
 
 if (['multiple_users', 'all_users'].includes(enr.affected_scope))
   reasons.push(`Wide impact: ${enr.affected_scope}`);
