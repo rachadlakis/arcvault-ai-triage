@@ -17,5 +17,6 @@ I built this with an AI assistant (Claude), as the assessment allows. These are 
 | 11 | Model output could break the pipeline: an API outage or bad JSON stopped the run and **lost the request**; confidence `85` would be read as 100%; the model could return an invoice number not in the message. | Edge-case review | AI failures and empty emails go to Human Review; confidence is normalised; identifiers not found in the message are removed and listed |
 | 12 | A test file named `email.py` shadowed Python's built-in `email` module, so the local test server crashed. | Test server failing to start | Renamed the file |
 | 13 | The new email check looked only at `source = "Support Portal"`, so it also rejected manual sample #3, which has that source but no email. | Running the 5 samples in n8n | Check the email only for requests that arrive through the webhook |
+| 14 | All queue requests went to Webhook.site at the same moment, so the free plan answered **429 Too Many Requests**. | A manual run of 9 samples | Queue nodes send one request per second (batching) and retry 3 times |
 
 **Also worth saying honestly:** screenshots made during development used mock data, and the "Example Rows" tab in the Google Sheet shows *expected* results, not real runs. The submitted output file comes from a real run.
