@@ -65,6 +65,14 @@
         "null"
       ]
     },
+    "outage_signal": {
+      "type": "boolean",
+      "description": "true if the service, or a major part of it, is down or unusable for more than one user"
+    },
+    "security_signal": {
+      "type": "boolean",
+      "description": "true if the message suggests a possible security problem"
+    },
     "summary": {
       "type": "string"
     }
@@ -76,6 +84,8 @@
     "urgency_reason",
     "affected_scope",
     "billing_disputed_amount_usd",
+    "outage_signal",
+    "security_signal",
     "summary"
   ]
 }

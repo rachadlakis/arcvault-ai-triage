@@ -47,13 +47,14 @@ A request goes to **Human Review** instead of its usual queue if **any** of thes
 | Rule | Why |
 |---|---|
 | Confidence below 0.70 | a wrong queue costs more time than a quick human check |
-| Classified as Incident/Outage, or outage words ("outage", "down for all", "multiple users", "is down") | outages need a fast human decision |
+| Classified as Incident/Outage, or Claude's `outage_signal` is true | outages need a fast human decision |
+| Claude's `security_signal` is true | must never wait in a normal queue |
+| Backup keywords in the customer's text: outage words ("outage", "down for all", "multiple users", "is down") or security words ("breach", "hacked", "compromised"...) | a safety net if the model misses something; it can add a review, never remove one |
 | Affected scope is multiple or all users | wide impact |
 | Billing error over $500 (the size of the error, not the invoice total) | money and trust; sample #3 is a $260 error, so it stays with Billing |
-| Security words ("breach", "unauthorized access", "data leak", "hacked", "compromised") | must never wait in a normal queue |
 | The AI step failed, or the email had no readable text | the request is kept, not lost |
 
-Rules combine the model's judgement (category, scope, amount) with keyword checks in code, so a single wrong model answer is less likely to hide an outage. Each record keeps `escalation_reasons` and the `standard_queue` it would have gone to, so the reviewer can forward it in one step. Escalated requests are logged in both Sheet tabs: All Requests is the full history, Escalations is the review queue.
+Rules are based mainly on structured fields from Claude (category, confidence, scope, amount, and two yes/no signals for outage and security), because the model understands typos, other wording, negation and other languages, while raw keywords don't. Keyword checks on the customer's text stay only as a backup: they can add a human review if the model misses something, but never remove one. The tradeoff is that "there is no outage" still gets reviewed, which is the safe direction. Each record keeps `escalation_reasons` and the `standard_queue` it would have gone to, so the reviewer can forward it in one step. Escalated requests are logged in both Sheet tabs: All Requests is the full history, Escalations is the review queue.
 
 **Safety checks around the model.** Customer text is passed inside `<message>` tags and every prompt says to treat it as data (tested with a prompt-injection sample). Confidence is clamped to 0–1 (and `85` becomes `0.85`). Extracted account IDs, invoice numbers and error codes are checked against the message text, and anything not found is removed and listed as `unverified_identifiers`.
 

@@ -12,6 +12,8 @@ The user message tells you how the request was classified in the previous step. 
 - urgency_reason: short phrase quoting or paraphrasing the signal, e.g. "multiple users affected".
 - affected_scope: single_user, multiple_users, all_users, or unknown.
 - billing_disputed_amount_usd: for billing issues, the size of the error. If both a charged and an expected amount are given, use the difference. If only one wrong amount is given, use it. Otherwise null.
+- outage_signal: true if the message says the service, or a major part of it, is down or unusable for more than one user. Understand typos, other languages and other wording. "There is no outage" is false.
+- security_signal: true if the message suggests a possible security problem: suspicious logins, unknown API keys, leaked data, or a hacked or compromised account.
 - summary: 2-3 sentences for the receiving team: what happened, the key identifiers, and the next action they should take. No greetings.
 
 ## Rules

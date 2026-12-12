@@ -12,6 +12,8 @@ const enr = enrichOk ? aiEnr : {
   urgency_reason: 'AI details unavailable',
   affected_scope: 'unknown',
   billing_disputed_amount_usd: null,
+  outage_signal: false,
+  security_signal: false,
   summary: `AI processing failed, so this request needs a manual read. Message: ${base.message.slice(0, 300)}`,
 };
 
@@ -58,6 +60,11 @@ if (cls.ai_ok !== false && cls.confidence < CONFIDENCE_THRESHOLD)
 if (cls.category === 'Incident/Outage')
   reasons.push('Classified as Incident/Outage');
 
+// AI signals: Claude reads the meaning, so typos, other wording and "no outage" are handled.
+if (enr.outage_signal === true) reasons.push('AI detected a possible outage');
+if (enr.security_signal === true) reasons.push('AI detected a possible security problem');
+
+// Keyword backup on the customer's text: can only ADD a human review, never remove one.
 const OUTAGE_PATTERNS = [/\boutage\b/, /\bdown for (all|everyone)\b/, /\ball users\b/, /\bmultiple users\b/, /\b(is|went) down\b/, /\bnot loading for (anyone|everyone)\b/];
 const hit = OUTAGE_PATTERNS.find(p => p.test(text));
 if (hit) reasons.push(`Outage keyword matched: "${text.match(hit)[0]}"`);
@@ -98,6 +105,8 @@ return {
       urgency_reason: enr.urgency_reason,
       affected_scope: enr.affected_scope,
       billing_disputed_amount_usd: enr.billing_disputed_amount_usd ?? null,
+      outage_signal: enr.outage_signal === true,
+      security_signal: enr.security_signal === true,
     },
     routing: {
       standard_queue: standardQueue,
